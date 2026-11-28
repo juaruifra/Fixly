@@ -999,6 +999,34 @@ test de Shop List verifica el enlace con filtros. La interacción del carrusel,
 la selección, el retorno por historial, errores y vistas móvil/escritorio deben
 comprobarse también en navegador. No se modifican autenticación ni backend.
 
+## Fase 5.1: categorías paginadas en administración
+
+`GET /api/categories/paginated` admite `search`, `status`, `limit` y `offset` y
+requiere rol ADMIN. No sustituye `GET /api/categories`, que continúa devolviendo
+el listado completo usado por formularios y servicios existentes.
+
+La búsqueda normaliza el texto y consulta `Category.searchText`, derivado del
+nombre. `status=all` incluye eliminadas; `active` exige activa/no eliminada,
+`inactive` exige inactiva/no eliminada y `deleted` exige borrado lógico. Los
+filtros se combinan con AND antes de contar y paginar.
+
+El repositorio cuenta todas las coincidencias, aplica `createdAt` descendente y
+`_id` descendente como desempate estable, y luego obtiene solo la página. Para
+cada categoría calcula `serviceCount` mediante una única agregación sobre
+Service; el contador incluye servicios eliminados lógicamente. El resultado es
+`{items,total,limit,offset}` y `searchText` no se expone.
+
+Ejemplos:
+
+```http
+GET /api/categories/paginated?search=limpieza&status=active&limit=12&offset=0
+GET /api/categories/paginated?status=deleted&limit=2&offset=0
+```
+
+Los parámetros desconocidos o repetidos, estados inválidos, límites fuera de
+1–50, offsets negativos y búsquedas mayores de 100 caracteres responden 400.
+Visitante recibe 401 y CLIENT recibe 403.
+
 ## Archivos que conviene estudiar
 
 - Backend: `src/models/service.model.js`, `src/services/service.service.js`,

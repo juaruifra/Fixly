@@ -2,6 +2,13 @@ import { categoryService } from "../services/category.service.js";
 
 // El controlador traduce la petición HTTP y deja las reglas en categoryService.
 export const categoryController = {
+  async listPaginated(req, res, next) {
+    try {
+      res.json(await categoryService.listPaginated(req.query));
+    } catch (error) {
+      next(error);
+    }
+  },
   async list(req, res, next) {
     try {
       // Express entrega los query params como texto; aquí los convertimos a booleanos.

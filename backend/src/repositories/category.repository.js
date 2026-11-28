@@ -2,6 +2,55 @@ import { Category } from "../models/category.model.js";
 import { Service } from "../models/service.model.js";
 
 export const categoryRepository = {
+  findPaginated: async ({ search, searchRegex, status, limit, offset }) => {
+    const query = {};
+
+    if (searchRegex) {
+      query.searchText = { $regex: searchRegex, $options: "i" };
+    }
+
+    if (status === "active") {
+      query.active = true;
+      query.deletedAt = null;
+    } else if (status === "inactive") {
+      query.active = false;
+      query.deletedAt = null;
+    } else if (status === "deleted") {
+      query.deletedAt = { $ne: null };
+    }
+
+    const [total, categories] = await Promise.all([
+      Category.countDocuments(query),
+      Category.find(query)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(offset)
+        .limit(limit)
+        .select("-searchText")
+        .lean(),
+    ]);
+
+    if (categories.length === 0) {
+      return { items: [], total, limit, offset };
+    }
+
+    const counts = await Service.aggregate([
+      { $match: { category: { $in: categories.map(({ _id }) => _id) } } },
+      { $group: { _id: "$category", count: { $sum: 1 } } },
+    ]);
+    const countByCategory = new Map(
+      counts.map(({ _id, count }) => [String(_id), count]),
+    );
+
+    return {
+      items: categories.map((category) => ({
+        ...category,
+        serviceCount: countByCategory.get(String(category._id)) || 0,
+      })),
+      total,
+      limit,
+      offset,
+    };
+  },
   // Lista categorías para administración y aplica los filtros recibidos.
   findAll: async (filters = {}) => {
     const query = {};

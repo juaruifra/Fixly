@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { categoryRepository } from "../repositories/category.repository.js";
 import { AppError } from "../utils/app-error.js";
 import { generateSlug } from "../utils/slug.util.js";
-import { normalizeCatalogSearchText } from "../utils/catalog-search.util.js";
+import { escapeSearchRegex, normalizeCatalogSearchText } from "../utils/catalog-search.util.js";
 
 // Rechaza identificadores mal formados antes de consultar MongoDB.
 function validateId(id) {
@@ -93,6 +93,51 @@ async function getExistingOrThrow(id) {
 }
 
 export const categoryService = {
+  listPaginated: (rawParams) => {
+    if (rawParams === null || typeof rawParams !== "object" || Array.isArray(rawParams)) {
+      throw new AppError("Query parameters must be an object", 400);
+    }
+
+    const allowedKeys = new Set(["search", "status", "limit", "offset"]);
+    const unexpected = Object.keys(rawParams).find((key) => !allowedKeys.has(key));
+    if (unexpected) throw new AppError(`Unexpected query parameter: ${unexpected}`, 400);
+
+    for (const key of ["search", "status", "limit", "offset"]) {
+      if (rawParams[key] !== undefined && typeof rawParams[key] !== "string") {
+        throw new AppError(`${key} must be provided once as a string`, 400);
+      }
+    }
+
+    const search = rawParams.search === undefined
+      ? ""
+      : normalizeCatalogSearchText(rawParams.search.trim());
+    if ([...search].length > 100) {
+      throw new AppError("search must be at most 100 characters", 400);
+    }
+
+    const status = rawParams.status ?? "all";
+    if (!["all", "active", "inactive", "deleted"].includes(status)) {
+      throw new AppError("Invalid category status", 400);
+    }
+
+    const limit = rawParams.limit === undefined ? 12 : Number(rawParams.limit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+      throw new AppError("limit must be an integer between 1 and 50", 400);
+    }
+
+    const offset = rawParams.offset === undefined ? 0 : Number(rawParams.offset);
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+      throw new AppError("offset must be a non-negative safe integer", 400);
+    }
+
+    return categoryRepository.findPaginated({
+      search,
+      searchRegex: search ? escapeSearchRegex(search) : null,
+      status,
+      limit,
+      offset,
+    });
+  },
   // El repositorio construye la consulta con los filtros administrativos.
   list: (filters) => categoryRepository.findAll(filters),
   // Esta lista se reserva para asignar categorías a servicios nuevos.

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { body, param, query } from "express-validator";
+import { body, checkExact, param, query } from "express-validator";
 import { categoryController } from "../controllers/category.controller.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { requireRole } from "../middlewares/role.middleware.js";
@@ -132,6 +132,50 @@ router.get(
 
 // El catálogo público queda arriba; el resto de rutas son administrativas.
 router.use(authenticate, requireRole("ADMIN"));
+
+const paginatedValidation = [
+  checkExact([
+    query("search").optional().isString().bail().isLength({ max: 100 }).withMessage("search must be at most 100 characters"),
+    query("status").optional().isIn(["all", "active", "inactive", "deleted"]).withMessage("Invalid category status"),
+    query("limit").optional().isInt({ min: 1, max: 50 }).withMessage("limit must be an integer between 1 and 50").toInt(),
+    query("offset").optional().isInt({ min: 0, max: Number.MAX_SAFE_INTEGER }).withMessage("offset must be a non-negative safe integer").toInt(),
+  ], {
+    locations: ["query"],
+    message: "Unexpected query parameter",
+  }),
+  validateRequest,
+];
+
+/**
+ * @openapi
+ * /api/categories/paginated:
+ *   get:
+ *     summary: Listar categorías paginadas para administración
+ *     description: Mantiene el endpoint completo `/api/categories` intacto y añade búsqueda, estado y paginación.
+ *     tags: [Categories]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema: { type: string, maxLength: 100 }
+ *       - in: query
+ *         name: status
+ *         schema: { type: string, enum: [all, active, inactive, deleted], default: all }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 50, default: 12 }
+ *       - in: query
+ *         name: offset
+ *         schema: { type: integer, minimum: 0, default: 0 }
+ *     responses:
+ *       200:
+ *         description: Página de categorías con total y serviceCount.
+ *       400: { description: Parámetros inválidos }
+ *       401: { description: Autenticación requerida }
+ *       403: { description: Requiere rol ADMIN }
+ */
+router.get("/paginated", ...paginatedValidation, categoryController.listPaginated);
 
 /**
  * @openapi
