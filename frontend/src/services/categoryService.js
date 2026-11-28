@@ -8,6 +8,18 @@ export async function getCategories(params = {}) {
   return data;
 }
 
+/**
+ * Recupera una página de categorías administrativas sin alterar el listado completo.
+ *
+ * @param {{search:string,status:string,limit:number,offset:number}} params - Filtros de URL.
+ * @param {AbortSignal} [signal] - Cancela una respuesta que dejó de ser actual.
+ * @returns {Promise<{items:Array,total:number,limit:number,offset:number}>} Página de API.
+ */
+export async function getPaginatedCategories(params, signal) {
+  const { data } = await apiService.get(`${CATEGORIES_PATH}/paginated`, { params, signal });
+  return data;
+}
+
 export async function getAvailableCategories() {
   const { data } = await apiService.get(`${CATEGORIES_PATH}/available`);
   return data;

@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   PencilIcon,
   PlusIcon,
@@ -9,11 +9,14 @@ import {
 
 import DataTable from "@/components/common/DataTable";
 import ErrorState from "@/components/common/ErrorState";
+import Pagination from "@/components/common/Pagination";
+import PageSizeSelector from "@/components/common/PageSizeSelector";
 import { TableSkeleton } from "@/components/common/TableSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useCategories } from "@/hooks/useCategories";
+import { usePaginatedCategories } from "@/hooks/usePaginatedCategories";
 import { confirmServiceAction } from "@/utils/confirmAction";
 
 const CATEGORY_FILTERS = [
@@ -24,30 +27,33 @@ const CATEGORY_FILTERS = [
 ];
 
 export default function CategoryList() {
-  const [filter, setFilter] = useState("all");
+  const location = useLocation();
+  const paginated = usePaginatedCategories();
+  const { filters, queryError, pageState, update, clear, refresh } = paginated;
+  const [searchDraft, setSearchDraft] = useState(filters?.search ?? "");
   const {
-    categories,
-    loading,
-    error,
     submitting,
-    loadCategories,
     deleteCategory,
     restoreCategory,
     changeCategoryActive,
   } = useCategories();
 
-  // Los filtros se aplican sobre el listado compartido, sin otra petición.
-  const visibleCategories = useMemo(
-    () =>
-      categories.filter((category) => {
-        const deleted = Boolean(category.deletedAt);
-        if (filter === "active") return category.active && !deleted;
-        if (filter === "inactive") return !category.active && !deleted;
-        if (filter === "deleted") return deleted;
-        return true;
-      }),
-    [categories, filter],
-  );
+  // El borrador de búsqueda se sincroniza al navegar atrás/adelante o cambiar URL.
+  useEffect(() => {
+    setSearchDraft(filters?.search ?? "");
+  }, [location.search, filters?.search]);
+
+  // Una navegación de URL durante el debounce cambia las dependencias y cancela
+  // el temporizador, impidiendo que una búsqueda pendiente reescriba la ruta.
+  useEffect(() => {
+    if (!filters || queryError || searchDraft.trim() === filters.search) return undefined;
+    const scheduledSearch = searchDraft.trim();
+    const scheduledUrl = location.search;
+    const timeout = setTimeout(() => {
+      if (location.search === scheduledUrl) update({ search: scheduledSearch });
+    }, 400);
+    return () => clearTimeout(timeout);
+  }, [filters?.search, location.search, queryError, searchDraft, update]);
 
   async function remove(category) {
     const confirmed = await confirmServiceAction({
@@ -56,7 +62,7 @@ export default function CategoryList() {
       confirmText: "Eliminar",
       danger: true,
     });
-    if (confirmed) await deleteCategory(category._id);
+    if (confirmed && await deleteCategory(category._id)) refresh();
   }
 
   async function restore(category) {
@@ -65,8 +71,19 @@ export default function CategoryList() {
       message: `¿Quieres restaurar “${category.name}”?`,
       confirmText: "Restaurar",
     });
-    if (confirmed) await restoreCategory(category._id);
+    if (confirmed && await restoreCategory(category._id)) refresh();
   }
+
+  function clearFilters() {
+    setSearchDraft("");
+    if (queryError || !filters) {
+      clear();
+      return;
+    }
+    update({ search: "", status: "all", limit: filters?.limit ?? 12, offset: 0 });
+  }
+
+  const returnTo = `${location.pathname}${location.search}`;
 
   const columns = useMemo(
     () => [
@@ -94,9 +111,9 @@ export default function CategoryList() {
           <Switch
             checked={Boolean(row.original.active)}
             disabled={submitting || Boolean(row.original.deletedAt)}
-            onCheckedChange={(active) =>
-              changeCategoryActive(row.original._id, active)
-            }
+            onCheckedChange={async (active) => {
+              if (await changeCategoryActive(row.original._id, active)) refresh();
+            }}
             aria-label={`${row.original.active ? "Desactivar" : "Activar"} ${row.original.name}`}
           />
         ),
@@ -134,7 +151,7 @@ export default function CategoryList() {
                   variant="ghost"
                   size="icon"
                   nativeButton={false}
-                  render={<Link to={`/categories/${row.original._id}/edit`} />}
+                  render={<Link to={`/categories/${row.original._id}/edit`} state={{ returnTo }} />}
                   aria-label={`Editar ${row.original.name}`}
                   title="Editar"
                 >
@@ -156,22 +173,22 @@ export default function CategoryList() {
         ),
       },
     ],
-    [changeCategoryActive, remove, restore, submitting],
+    [changeCategoryActive, refresh, remove, restore, returnTo, submitting],
   );
 
-  const tableContent = loading ? (
+  const tableContent = pageState.status === "loading" ? (
     <TableSkeleton rows={6} columns={6} />
-  ) : error ? (
-    <ErrorState message={error} onRetry={() => loadCategories()} />
+  ) : pageState.status === "error" ? (
+    <ErrorState message={pageState.error} onRetry={refresh} />
   ) : (
     <DataTable
+      manual
       ariaLabel="Tabla de categorías"
       columns={columns}
-      data={visibleCategories}
+      data={pageState.page.items}
       emptyMessage="No hay categorías que coincidan."
       searchLabel="Buscar categorías"
       searchPlaceholder="Buscar categorías…"
-      searchDescription="Busca por nombre, slug o número de servicios. Los filtros superiores muestran categorías activas, inactivas o eliminadas."
       getRowClassName={(category) =>
         category.deletedAt
           ? "data-row-deleted"
@@ -189,27 +206,66 @@ export default function CategoryList() {
           <h1>Categorías</h1>
           <p className="muted">Organiza los servicios de Fixly.</p>
         </div>
-        <Button nativeButton={false} render={<Link to="/categories/new" />}>
+        <Button nativeButton={false} render={<Link to="/categories/new" state={{ returnTo }} />}>
           <PlusIcon aria-hidden="true" />
           Crear categoría
         </Button>
       </div>
 
-      <div className="service-record-filters" aria-label="Filtrar categorías">
-        {CATEGORY_FILTERS.map(({ value, label }) => (
-          <Button
-            key={value}
-            variant={filter === value ? "secondary" : "outline"}
-            size="sm"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      {queryError ? (
+        <ErrorState
+          title="La dirección contiene filtros inválidos"
+          message={queryError}
+          onRetry={clearFilters}
+        />
+      ) : (
+        <>
+          <div className="category-list-toolbar">
+            <label className="category-list-search">
+              <span className="sr-only">Buscar categorías</span>
+              <input
+                type="search"
+                value={searchDraft}
+                maxLength={100}
+                placeholder="Buscar categorías…"
+                onChange={(event) => setSearchDraft(event.target.value)}
+              />
+            </label>
+            <div className="service-record-filters" aria-label="Filtrar categorías por estado">
+              {CATEGORY_FILTERS.map(({ value, label }) => (
+                <Button
+                  key={value}
+                  variant={filters.status === value ? "secondary" : "outline"}
+                  size="sm"
+                  aria-pressed={filters.status === value}
+                  onClick={() => update({ status: value })}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <PageSizeSelector
+              value={filters.limit}
+              onChange={(limit) => update({ limit, offset: 0 })}
+            />
+            {pageState.status === "ready" && (
+              <span className="category-list-total">{pageState.page.total} categorías</span>
+            )}
+          </div>
+          {tableContent}
+          {pageState.status === "ready" && (
+            <Pagination
+              total={pageState.page.total}
+              limit={filters.limit}
+              offset={filters.offset}
+              visibleCount={pageState.page.items.length}
+              onOffsetChange={(offset) => update({ offset })}
+              ariaLabel="Páginas de categorías"
+            />
+          )}
+        </>
+      )}
 
-      {tableContent}
     </section>
   );
 }

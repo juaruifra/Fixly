@@ -24,6 +24,7 @@ export default function DataTable({
   searchPlaceholder = "Buscar…",
   searchDescription = "",
   getRowClassName,
+  manual = false,
 }) {
   // El ID conecta cada buscador con su etiqueta y descripción accesibles.
   const searchId = useId();
@@ -36,6 +37,10 @@ export default function DataTable({
     state: { sorting, globalFilter },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
+    manualFiltering: manual,
+    manualPagination: manual,
+    manualSorting: manual,
+    enableSorting: !manual,
     globalFilterFn: (row, _columnId, filterValue) =>
       row
         .getAllCells()
@@ -53,7 +58,7 @@ export default function DataTable({
 
   return (
     <section className="data-table" aria-label={ariaLabel}>
-      <div className="data-table-toolbar">
+      {!manual && <div className="data-table-toolbar">
         <div className="data-table-search">
           <label className="sr-only" htmlFor={searchId}>
             {searchLabel}
@@ -92,7 +97,7 @@ export default function DataTable({
             ))}
           </select>
         </label>
-      </div>
+      </div>}
 
       <div className="data-table-scroll">
         <table>
@@ -162,7 +167,7 @@ export default function DataTable({
         </table>
       </div>
 
-      <div className="data-table-pagination">
+      {!manual && <div className="data-table-pagination">
         <span>
           {table.getFilteredRowModel().rows.length
             ? `${table.getState().pagination.pageIndex + 1} / ${table.getPageCount()}`
@@ -186,7 +191,7 @@ export default function DataTable({
             Siguiente
           </Button>
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

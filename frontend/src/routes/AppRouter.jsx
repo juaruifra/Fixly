@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import MainLayout from "@/layouts/MainLayout";
 import PublicLayout from "@/layouts/PublicLayout";
@@ -35,8 +35,14 @@ const AccountPassword = lazy(() => import("@/pages/auth/AccountPassword"));
 
 // Los datos de administración solo se cargan dentro de las rutas ADMIN.
 function AdminDataProvider() {
+  const { pathname } = useLocation();
+  const isCategoryManagementRoute = pathname.startsWith("/categories");
+
   return (
-    <AppProvider>
+    <AppProvider
+      loadCategoriesOnMount={!isCategoryManagementRoute}
+      loadServicesOnMount={!isCategoryManagementRoute}
+    >
       <Outlet />
     </AppProvider>
   );

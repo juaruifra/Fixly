@@ -2256,6 +2256,41 @@ textarea {
   gap: 6px;
 }
 
+.category-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.category-list-search {
+  flex: 1 1 220px;
+  max-width: 380px;
+}
+
+.category-list-search input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.category-list-total {
+  color: var(--muted-foreground);
+  font-size: 0.86rem;
+}
+
+@media (max-width: 760px) {
+  .category-list-toolbar { align-items: flex-start; }
+  .category-list-search { flex-basis: 100%; max-width: none; }
+  .category-list-toolbar .service-record-filters { flex: 1 1 100%; }
+}
+
 .service-filter-status {
   width: 190px;
   flex: 0 0 auto;

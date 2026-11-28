@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import ErrorState from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,7 +8,9 @@ import { useCategories } from "@/hooks/useCategories";
 
 export default function CategoryEdit() {
   const { id } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
+  const returnTo = location.state?.returnTo || "/categories";
   const [category, setCategory] = useState(null);
   const { getCategoryById, updateCategory, loading, submitting } =
     useCategories();
@@ -34,7 +36,7 @@ export default function CategoryEdit() {
     }
 
     // La edición de imágenes empieza cuando la categoría ya está al día.
-    if (await imageManager.syncImages(id)) navigate("/categories");
+    if (await imageManager.syncImages(id)) navigate(returnTo, { replace: true });
   }
 
   if (loading) {
@@ -65,7 +67,7 @@ export default function CategoryEdit() {
           title="Categoría no disponible"
           message="No se encontró la categoría solicitada."
         />
-        <Link className="back-link" to="/categories">
+        <Link className="back-link" to={returnTo}>
           Volver a categorías
         </Link>
       </section>
@@ -80,7 +82,7 @@ export default function CategoryEdit() {
           title="Categoría eliminada"
           message="Restaura la categoría antes de editarla."
         />
-        <Link className="back-link" to="/categories">
+        <Link className="back-link" to={returnTo}>
           Volver al listado para restaurar
         </Link>
       </section>
@@ -89,7 +91,7 @@ export default function CategoryEdit() {
 
   return (
     <section>
-      <Link className="back-link" to="/categories">
+      <Link className="back-link" to={returnTo}>
         ← Volver a categorías
       </Link>
       <div className="page-header compact">

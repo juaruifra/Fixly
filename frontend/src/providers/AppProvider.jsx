@@ -13,16 +13,21 @@ import { getServices } from "@/services/serviceService";
 
 const AppContext = createContext(null);
 
-export function AppProvider({ children }) {
+export function AppProvider({
+  children,
+  loadCategoriesOnMount = true,
+  loadServicesOnMount = true,
+}) {
   const [services, setServices] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [servicesLoading, setServicesLoading] = useState(true);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [servicesLoading, setServicesLoading] = useState(() => loadServicesOnMount);
+  const [categoriesLoading, setCategoriesLoading] = useState(() => loadCategoriesOnMount);
   const [servicesError, setServicesError] = useState("");
   const [categoriesError, setCategoriesError] = useState("");
   const servicesRequestId = useRef(0);
   const categoriesRequestId = useRef(0);
-  const initialLoadStarted = useRef(false);
+  const servicesInitialLoadStarted = useRef(false);
+  const categoriesInitialLoadStarted = useRef(false);
 
   // Cada listado tiene su propia carga y error: un fallo no bloquea al otro.
   const loadServices = useCallback(async (params = {}) => {
@@ -64,13 +69,21 @@ export function AppProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    // Evita duplicar la carga inicial cuando StrictMode repite efectos en desarrollo.
-    if (initialLoadStarted.current) return;
-    initialLoadStarted.current = true;
-
-    void loadServices();
-    void loadCategories();
-  }, [loadCategories, loadServices]);
+    // Los datos completos se difieren mientras solo se consume Categorías paginadas.
+    // Si se navega a una pantalla que los necesita, se cargan una vez.
+    if (!loadServicesOnMount) {
+      setServicesLoading(false);
+    } else if (!servicesInitialLoadStarted.current) {
+      servicesInitialLoadStarted.current = true;
+      void loadServices();
+    }
+    if (!loadCategoriesOnMount) {
+      setCategoriesLoading(false);
+    } else if (loadCategoriesOnMount && !categoriesInitialLoadStarted.current) {
+      categoriesInitialLoadStarted.current = true;
+      void loadCategories();
+    }
+  }, [loadCategories, loadCategoriesOnMount, loadServices, loadServicesOnMount]);
 
   const value = useMemo(
     () => ({

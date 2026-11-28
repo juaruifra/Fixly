@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import CategoryForm from "@/features/categories/components/CategoryForm";
 import { useCategories } from "@/hooks/useCategories";
 
 export default function CategoryCreate() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = location.state?.returnTo || "/categories";
   // Solo se asigna tras recibir la respuesta confirmada del servidor.
   const [savedCategory, setSavedCategory] = useState(null);
   // Bloquea el POST automático si no sabemos si la primera petición terminó.
@@ -43,13 +45,13 @@ export default function CategoryCreate() {
 
     // Las imágenes usan el ID confirmado y se sincronizan después de la categoría.
     if (await imageManager.syncImages(String(category._id))) {
-      navigate("/categories");
+      navigate(returnTo, { replace: true });
     }
   }
 
   return (
     <section>
-      <Link className="back-link" to="/categories">
+      <Link className="back-link" to={returnTo}>
         ← Volver a categorías
       </Link>
       <div className="page-header compact">
@@ -73,7 +75,7 @@ export default function CategoryCreate() {
             No se pudo confirmar si la categoría se creó. Comprueba el listado
             antes de volver a intentarlo.
           </span>
-          <Link className="button button-secondary" to="/categories" target="_blank">
+          <Link className="button button-secondary" to={returnTo} target="_blank">
             Abrir listado
           </Link>
           <button
