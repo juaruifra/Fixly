@@ -1,0 +1,72 @@
+{
+  "info": {
+    "name": "Fixly IA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "faq",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/ai/faq",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service\": {\n    \"slug\": \"limpieza_de_hogar\",\n    \"name\": \"Limpieza de hogar\",\n    \"description\": \"Limpieza doméstica\",\n    \"category\": {\n      \"name\": \"Limpieza\"\n    },\n    \"priceFrom\": 40\n  },\n  \"variants\": [\n    {\n      \"name\": \"Básica\",\n      \"description\": \"Limpieza general\",\n      \"duration\": 120,\n      \"price\": 40\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "recommendations",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/ai/recommendations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service\": {\n    \"slug\": \"limpieza_de_hogar\",\n    \"name\": \"Limpieza de hogar\",\n    \"description\": \"Limpieza doméstica\",\n    \"category\": {\n      \"name\": \"Limpieza\"\n    },\n    \"priceFrom\": 40\n  },\n  \"variants\": [\n    {\n      \"name\": \"Básica\",\n      \"description\": \"Limpieza general\",\n      \"duration\": 120,\n      \"price\": 40\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "chat",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/ai/chat",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service\": {\n    \"slug\": \"limpieza_de_hogar\",\n    \"name\": \"Limpieza de hogar\",\n    \"description\": \"Limpieza doméstica\",\n    \"category\": {\n      \"name\": \"Limpieza\"\n    },\n    \"priceFrom\": 40\n  },\n  \"variants\": [\n    {\n      \"name\": \"Básica\",\n      \"description\": \"Limpieza general\",\n      \"duration\": 120,\n      \"price\": 40\n    }\n  ],\n  \"question\": \"¿Qué modalidad es más económica?\",\n  \"sessionId\": \"postman-session-12345\",\n  \"history\": []\n}"
+        }
+      }
+    }
+  ]
+}

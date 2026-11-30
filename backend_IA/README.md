@@ -1,0 +1,47 @@
+# Fixly IA
+Servidor independiente Express 5 / JavaScript ES modules, sin MongoDB. Node 22 o superior. Arquitectura ruta → controlador → servicio. El contrato de contexto se basa en los endpoints públicos Shop Detail de backend_last7.
+
+## Organización por agentes
+
+- FAQ: `faq.routes.js` → `faq.controller.js` → `faq.service.js` → `faq.prompt.js`.
+  Gestiona tanto las cinco preguntas sugeridas como el chat personalizado.
+- Recommendations: `recommendations.routes.js` → `recommendations.controller.js`
+  → `recommendations.service.js` → `recommendations.prompt.js`.
+- Ambos utilizan una única instancia de `ai-runtime.service.js`, que controla la
+  cuota diaria, concurrencia, caché y sesiones. `provider.service.js` realiza HTTP.
+- `app.js` conecta las capas. Los controladores validan la entrada y delegan;
+  los servicios construyen mensajes y validan la respuesta del modelo.
+- No existen entidades persistentes ni repositorios. Los contratos HTTP y la
+  configuración se mantienen compatibles con la versión anterior.
+
+## Instalación (PowerShell)
+Desde la carpeta backend_IA:
+
+```powershell
+node -v
+npm install
+Copy-Item .env.example .env
+npm test
+npm run dev
+```
+
+Editar `.env` localmente antes de probar IA: introducir GROQ_API_KEY y OPENROUTER_API_KEY. No compartir ni subir `.env`. El servidor arranca sin clave para comprobar `/health`, pero las consultas IA devuelven 503. Abrir http://localhost:3001/health y http://localhost:3001/api/docs. Importar Fixly-IA.postman_collection.json en Postman. Los ejemplos son ficticios. Cambiar AI_PROVIDER y reiniciar para probar el otro proveedor. Ajustar CORS_ORIGIN al origen real de Vite.
+
+## Contratos
+POST /api/ai/faq y /api/ai/recommendations reciben `{service, variants}`: service contiene slug, name, description, category:{name}; variants contiene name, description, duration y price. Se descartan imágenes y otros campos; priceFrom se recalcula. Duración en minutos, precio en euros (convención de catálogo). Máximo 30 variantes, no se truncan silenciosamente. FAQ devuelve `{questions:[{question,answer}]}` (5); recomendaciones `{recommendations:[{title,description}]}` (3). Chat recibe además question (300 caracteres), sessionId (UUID recomendado) y history opcional (pares user/assistant, hasta 10 mensajes). Devuelve `{answer}`. El frontend debe generar un sessionId al abrir una nueva conversación, mantenerlo al limpiar el historial si quiere conservar el límite y descartar historial al cambiar servicio. Renderizar texto como texto, no HTML.
+
+## Consumo y seguridad
+Groq exige conservar plan Free; el código no puede verificar el plan. OpenRouter solo admite openrouter/free o identificadores :free. Sin fallback automático, sin reintentos. Los modelos iniciales deben comprobarse con las cuentas reales. Caché FAQ/recomendaciones 24 h, 200 entradas, clave hash del contexto/proveedor/modelo/tipo; deduplicación de peticiones simultáneas. Chat no se cachea. Máximo 40 llamadas al proveedor por día UTC, 3 simultáneas, 12 peticiones HTTP/minuto/IP, 5 consultas chat por identificador durante una hora. Son límites locales en memoria: reiniciar borra todo, identificadores son manipulables, no son protección suficiente para producción. No exponer a Internet sin controles adicionales; escucha local por defecto. CORS no autentica. El contexto del frontend es manipulable y los prompts no garantizan exactitud ni resistencia a inyección. No enviar información personal; preguntas e historial se transmiten al proveedor externo. No se guarda historial en servidor. La futura UI debe avisar de ello. No usar respuestas para fijar precios ni ejecutar contrataciones.
+
+## Pruebas
+`npm test` usa Node y proveedores simulados, sin claves ni tokens. La prueba real de HTTP, Swagger y proveedores se realizará localmente tras instalar dependencias. El entorno de generación no pudo resolver registry.npmjs.org; no incluye node_modules ni lockfile. No se ha modificado frontend ni backend principal.
+
+## Diagnóstico del proveedor
+
+Añade `AI_DEBUG=true` al archivo `.env` y reinicia el servidor.
+Por defecto está desactivado. Los registros muestran el proveedor, modelo,
+tiempo, tokens y motivo de finalización cuando están disponibles.
+Los eventos son `response_received`, `empty_response`, `http_error`,
+`timeout` y `communication_error`. No se imprimen claves, conversaciones
+ni cuerpos completos de errores. Un HTTP 200 no garantiza contenido válido.
+Esta fase no añade reintentos ni cambia los prompts.
