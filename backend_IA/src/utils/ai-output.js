@@ -5,13 +5,13 @@ export function parseJson(raw) {
   try {
     return JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
   } catch {
-    throw new AppError('La IA devolvió JSON inválido.', 502);
+    throw new AppError('La IA devolvió JSON inválido.', 502, true);
   }
 }
 
 /** La estructura inválida es un fallo del proveedor, no del cliente HTTP. */
 export function invalid() {
-  throw new AppError('La IA devolvió una estructura inesperada.', 502);
+  throw new AppError('La IA devolvió una estructura inesperada.', 502, true);
 }
 
 export function text(value, max) {

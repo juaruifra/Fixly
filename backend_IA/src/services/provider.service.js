@@ -67,7 +67,7 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
       // Un error HTTP puede contener datos privados. Solo extraemos su código
       // técnico si tiene un formato seguro; no mostramos el mensaje original.
       if (!response.ok) {
-        const body = config.debug && typeof response.json === 'function'
+        const body = typeof response.json === 'function'
           ? await response.json().catch(() => null)
           : null;
         const code = body?.error?.code;
@@ -88,7 +88,12 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
             503
           );
         }
-        throw new AppError('El proveedor de IA no pudo responder.', 502);
+        // Solo repetimos fallos transitorios o un fallo explícito de JSON.
+        const retryable = [408, 500, 502, 503, 504].includes(response.status)
+          || (response.status === 400 && code === 'json_validate_failed');
+        throw new AppError(
+          'El proveedor de IA no pudo responder.', 502, retryable
+        );
       }
 
       const data = await response.json();
@@ -108,7 +113,7 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
       });
 
       if (!hasContent) {
-        throw new AppError('Respuesta vacía de IA.', 502);
+        throw new AppError('Respuesta vacía de IA.', 502, true);
       }
       return content;
     } catch (error) {
@@ -120,9 +125,9 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
       });
 
       if (timedOut) {
-        throw new AppError('Tiempo de espera de IA agotado.', 504);
+        throw new AppError('Tiempo de espera de IA agotado.', 504, true);
       }
-      throw new AppError('No se pudo comunicar con el proveedor de IA.', 502);
+      throw new AppError('No se pudo comunicar con el proveedor de IA.', 502, true);
     }
   };
 }

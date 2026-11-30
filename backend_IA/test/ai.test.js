@@ -276,3 +276,84 @@ test('diagnóstico desactivado por defecto', () => {
   assert.equal(readConfig({ AI_DEBUG: 'true' }).debug, true);
   assert.throws(() => readConfig({ AI_DEBUG: 'incorrecto' }));
 });
+
+// Simulamos un fallo recuperable sin utilizar una cuenta real de IA.
+test('reintenta JSON inválido y guarda solo la respuesta válida', async () => {
+  let calls = 0;
+  const agents = createAgents(config, async () => {
+    calls++;
+    return calls === 1 ? '{}' : faq;
+  });
+  await agents.generateQuestions(input);
+  await agents.generateQuestions(input);
+  assert.equal(calls, 2);
+});
+
+test('no supera la cuota diaria al reintentar', async () => {
+  let calls = 0;
+  const agents = createAgents({ ...config, dailyLimit: 1 }, async () => {
+    calls++;
+    return '{}';
+  });
+  await assert.rejects(agents.generateQuestions(input), { status: 502 });
+  assert.equal(calls, 1);
+});
+
+test('dos fallos consecutivos no se guardan en caché', async () => {
+  let calls = 0;
+  const agents = createAgents(config, async () => {
+    calls++;
+    return calls <= 2 ? '{}' : faq;
+  });
+  await assert.rejects(agents.generateQuestions(input), { status: 502 });
+  await agents.generateQuestions(input);
+  assert.equal(calls, 3);
+});
+
+test('no reintenta errores de cuota, clave ni HTTP 400 genérico', async () => {
+  for (const status of [429, 401, 403, 402, 400]) {
+    let calls = 0;
+    const provider = createProvider({ ...config, key: 'fake' }, async () => {
+      calls++;
+      return new Response('{}', { status });
+    });
+    const agents = createAgents(config, provider);
+    await assert.rejects(agents.generateQuestions(input));
+    assert.equal(calls, 1);
+  }
+});
+
+test('reintenta respuesta vacía, HTTP 503 y error explícito de JSON', async () => {
+  const failures = [
+    () => new Response('{"choices":[]}'),
+    () => new Response('{}', { status: 503 }),
+    () => new Response('{"error":{"code":"json_validate_failed"}}', {
+      status: 400
+    })
+  ];
+  for (const failure of failures) {
+    let calls = 0;
+    const provider = createProvider({ ...config, key: 'fake' }, async () => {
+      calls++;
+      return calls === 1 ? failure() : new Response(JSON.stringify({
+        choices: [{ message: { content: faq } }]
+      }));
+    });
+    await createAgents(config, provider).generateQuestions(input);
+    assert.equal(calls, 2);
+  }
+});
+
+test('un reintento no consume otra pregunta de la sesión', async () => {
+  let calls = 0;
+  const agents = createAgents(config, async () => {
+    calls++;
+    return calls === 1 ? '{}' : '{"answer":"ok"}';
+  });
+  const chat = validateBody({
+    ...example, question: 'Precio?', sessionId: 'session-retry-123'
+  }, 'chat');
+  for (let i = 0; i < 5; i++) await agents.answerQuestion(chat);
+  await assert.rejects(agents.answerQuestion(chat), { status: 429 });
+  assert.equal(calls, 6);
+});

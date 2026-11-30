@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { AppError } from '../utils/app-error.js';
 
@@ -5,11 +6,11 @@ import { AppError } from '../utils/app-error.js';
  * No conoce los prompts ni el formato de respuesta de los agentes.
  * now y complete son inyectables para probar sin red ni reloj real.
  */
-export function createAiRuntime(config, complete, now = Date.now) {
+export function createAiRuntime(config, complete, now = Date.now, logger = console) {
   const cache = new Map(), pending = new Map(), sessions = new Map();
   let day = '', calls = 0, active = 0;
   // Una única cuota para ambos agentes; cuenta intentos, incluso fallidos.
-  function reserve() {
+  function reserveCall() {
     const current = new Date(now()).toISOString().slice(0, 10);
     if (current !== day) {
       day = current;
@@ -17,12 +18,41 @@ export function createAiRuntime(config, complete, now = Date.now) {
     }
     if (calls >= config.dailyLimit)
       throw new AppError('Límite diario local de IA alcanzado.', 429);
-    if (active >= 3)
-      throw new AppError('Asistente ocupado. Inténtalo más tarde.', 429);
     calls++;
-    active++;
   }
-  async function generate({ kind, input, messages, maxTokens, parse, cacheable = true }) {
+  /** Ejecuta hasta dos llamadas, validando la salida antes de devolverla.
+   * Cada intento reserva cuota propia; el cupo concurrente se mantiene
+   * durante toda la operación, incluida la breve espera entre intentos.
+   */
+  async function execute(messages, maxTokens, parse, kind) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      reserveCall();
+      try {
+        return parse(await complete(messages, maxTokens));
+      } catch (error) {
+        if (attempt === 2 || !(error instanceof AppError) || !error.retryable) {
+          throw error;
+        }
+        // Si no queda cuota, no iniciamos otra llamada ni ocultamos el fallo.
+        if (calls >= config.dailyLimit) throw error;
+        if (config.debug) {
+          logger.info('[Fixly IA]', {
+            event: 'retry_scheduled',
+            provider: config.provider,
+            kind,
+            nextAttempt: 2,
+            status: error.status
+          });
+        }
+        await delay(250);
+      }
+    }
+  }
+
+  /** Gestiona una consulta lógica, que puede incluir un reintento interno. */
+  async function generate({
+    kind, input, messages, maxTokens, parse, cacheable = true
+  }) {
     // El hash cambia si cambia el contexto, el modelo o el tipo de operación.
     const key = createHash('sha256').update(JSON.stringify([
       kind, config.provider, config.model, input.context
@@ -52,11 +82,13 @@ export function createAiRuntime(config, complete, now = Date.now) {
       sessions.set(id, session);
     }
     // Reservar antes de iniciar la llamada evita superar el límite concurrente.
-    reserve();
+    if (active >= 3) {
+      throw new AppError('Asistente ocupado. Inténtalo más tarde.', 429);
+    }
+    active++;
     const task = (async () => {
       try {
-        const raw = await complete(messages, maxTokens);
-        const result = parse(raw);
+        const result = await execute(messages, maxTokens, parse, kind);
         if (cacheable) {
           if (cache.size >= 200)
             cache.delete(cache.keys().next().value);
