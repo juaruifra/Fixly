@@ -10,11 +10,12 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
    * Registra únicamente datos técnicos seleccionados. Nunca registra claves,
    * preguntas, respuestas completas ni razonamientos del modelo.
    */
-  function diagnose(event, details = {}) {
+  function diagnose(event, details = {}, trace = {}) {
     if (!config.debug) return;
 
     logger.info('[Fixly IA]', {
       event,
+      ...trace,
       provider: config.provider,
       requestedModel: config.model,
       ...details
@@ -25,7 +26,7 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
    * Envía los mensajes al proveedor y devuelve el texto generado.
    * maxTokens limita la generación; los agentes validan después su JSON.
    */
-  return async function complete(messages, maxTokens) {
+  return async function complete(messages, maxTokens, trace = {}) {
     if (!config.key) {
       throw new AppError('Falta configurar la clave del proveedor de IA.', 503);
     }
@@ -77,7 +78,7 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
             (typeof code === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(code))
             ? code : undefined,
           elapsedMs: elapsed()
-        });
+        }, trace);
 
         if (response.status === 429) {
           throw new AppError('Cuota de IA agotada temporalmente.', 429);
@@ -110,7 +111,7 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
         completionTokens: data.usage?.completion_tokens,
         reasoningTokens: data.usage?.completion_tokens_details?.reasoning_tokens,
         elapsedMs: elapsed()
-      });
+      }, trace);
 
       if (!hasContent) {
         throw new AppError('Respuesta vacía de IA.', 502, true);
@@ -122,7 +123,7 @@ export function createProvider(config, fetchImpl = fetch, logger = console) {
       const timedOut = ['TimeoutError', 'AbortError'].includes(error.name);
       diagnose(timedOut ? 'timeout' : 'communication_error', {
         elapsedMs: elapsed()
-      });
+      }, trace);
 
       if (timedOut) {
         throw new AppError('Tiempo de espera de IA agotado.', 504, true);

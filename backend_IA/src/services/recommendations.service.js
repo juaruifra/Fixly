@@ -17,6 +17,7 @@ export function createRecommendationsService(runtime) {
       input,
       messages: buildMessages('recommendations', input),
       maxTokens: 1200,
+      // Validamos la estructura, no el significado del texto.
       parse: parseRecommendations
     });
   }

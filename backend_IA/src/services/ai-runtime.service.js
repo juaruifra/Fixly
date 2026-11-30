@@ -8,6 +8,11 @@ import { AppError } from '../utils/app-error.js';
  */
 export function createAiRuntime(config, complete, now = Date.now, logger = console) {
   const cache = new Map(), pending = new Map(), sessions = new Map();
+  // Identificador local para relacionar los registros de una misma consulta.
+  let sequence = 0;
+  function diagnose(event, details) {
+    if (config.debug) logger.info('[Fixly IA]', { event, ...details });
+  }
   let day = '', calls = 0, active = 0;
   // Una única cuota para ambos agentes; cuenta intentos, incluso fallidos.
   function reserveCall() {
@@ -24,12 +29,23 @@ export function createAiRuntime(config, complete, now = Date.now, logger = conso
    * Cada intento reserva cuota propia; el cupo concurrente se mantiene
    * durante toda la operación, incluida la breve espera entre intentos.
    */
-  async function execute(messages, maxTokens, parse, kind) {
+  async function execute(messages, maxTokens, parse, kind, requestId) {
     for (let attempt = 1; attempt <= 2; attempt++) {
-      reserveCall();
+      const details = { requestId, kind, attempt, provider: config.provider };
       try {
-        return parse(await complete(messages, maxTokens));
+        reserveCall();
+        diagnose('attempt_started', details);
+        const result = parse(await complete(messages, maxTokens, details));
+        diagnose('attempt_succeeded', details);
+        return result;
       } catch (error) {
+        // Solo mostramos mensajes de error propios, nunca texto del proveedor.
+        diagnose('attempt_failed', {
+          ...details,
+          status: error instanceof AppError ? error.status : 500,
+          reason: error instanceof AppError ? error.message : 'Error interno',
+          retryable: error instanceof AppError && error.retryable
+        });
         if (attempt === 2 || !(error instanceof AppError) || !error.retryable) {
           throw error;
         }
@@ -40,6 +56,8 @@ export function createAiRuntime(config, complete, now = Date.now, logger = conso
             event: 'retry_scheduled',
             provider: config.provider,
             kind,
+            requestId,
+            attempt,
             nextAttempt: 2,
             status: error.status
           });
@@ -85,10 +103,28 @@ export function createAiRuntime(config, complete, now = Date.now, logger = conso
     if (active >= 3) {
       throw new AppError('Asistente ocupado. Inténtalo más tarde.', 429);
     }
+    
+
+    // Limpiamos la terminal antes de una nueva consulta,
+    // siempre que no haya otras consultas ejecutándose.
+    if (config.debug && config.clearConsole && active === 0) {
+      if (logger === console && process.stdout.isTTY) {
+        // Limpiamos la pantalla y el historial de desplazamiento.
+        // Después colocamos el cursor al principio de la terminal.
+        process.stdout.write('\x1b[2J\x1b[3J\x1b[H');
+      } else {
+        // Utilizamos el mecanismo original de limpieza para
+        // otros entornos y para las pruebas automatizadas.
+        logger.clear?.();
+      }
+    }
+
+
+    const requestId = ++sequence;
     active++;
     const task = (async () => {
       try {
-        const result = await execute(messages, maxTokens, parse, kind);
+        const result = await execute(messages, maxTokens, parse, kind, requestId);
         if (cacheable) {
           if (cache.size >= 200)
             cache.delete(cache.keys().next().value);

@@ -59,3 +59,31 @@ El timeout es por intento: una consulta puede durar hasta dos timeouts más
 la espera. Los prompts y contratos HTTP no cambian. La validación estructural
 no garantiza que las afirmaciones del modelo sean verdaderas.
 
+
+### Fase 3: instrucciones de los agentes
+
+Los prompts comunes establecen castellano natural, precios en euros y duración
+en minutos. Las FAQ priorizan dudas de contratación; el chat usa el historial
+como referencia y el asesor diferencia consejos orientativos de ofertas reales.
+Los datos enviados al modelo se mantienen separados del mensaje de sistema.
+Estas instrucciones no garantizan la exactitud semántica de la IA: las pruebas
+locales comprueban estructura y reglas, no la obediencia de un modelo real.
+Se mantienen los contratos HTTP, cuotas, caché y reintentos de la fase anterior.
+
+### Fase 3.2: simplificación y diagnóstico
+
+Groq utiliza GPT-OSS 120B por defecto. Si ya existe GROQ_MODEL en .env,
+se respeta ese valor. OpenRouter sigue siendo una alternativa manual gratuita.
+Se elimina la comprobación numérica de la fase 3.1 porque podía rechazar
+respuestas correctas. Se conserva la validación de JSON, campos y cantidades
+de elementos, no la veracidad comercial. El símbolo € se coloca después del
+importe cuando aparece delante de una cifra; no se modifica su valor.
+
+AI_DEBUG_CLEAR_CONSOLE=true limpia la terminal al iniciar una generación real
+si AI_DEBUG=true y no hay otras generaciones activas. No limpia entre intentos
+ni al servir una respuesta de caché. Por defecto está desactivado.
+Los registros incluyen requestId, kind y attempt; attempt_started,
+attempt_succeeded, attempt_failed y retry_scheduled permiten seguir el flujo.
+No se registran preguntas ni respuestas. La consola no es un registro persistente.
+La IA sigue siendo orientativa: el backend comercial determina las condiciones
+reales de contratación. Las pruebas simuladas no garantizan exactitud semántica.

@@ -18,7 +18,9 @@ export function text(value, max) {
   if (typeof value !== 'string' || !value.trim() || value.length > max) {
     invalid();
   }
-  return value.trim();
+  // Ajustamos únicamente la presentación del símbolo, sin cambiar el importe.
+  // No intentamos deducir si la cifra es verdadera o pertenece al catálogo.
+  return value.trim().replace(/€[ \t\u00a0\u202f]*(\d+(?:[.,]\d+)*)/g, '$1 €');
 }
 
 /** Comprueba cantidad exacta, campos permitidos y títulos/preguntas distintos. */

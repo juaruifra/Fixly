@@ -20,6 +20,7 @@ export function createFaqService(runtime) {
       input,
       messages: buildMessages('faq', input),
       maxTokens: 1800,
+      // Solo se guardan respuestas con estructura válida.
       parse: parseFaq
     });
   }

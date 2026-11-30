@@ -15,7 +15,7 @@ export function readConfig(env = process.env) {
     throw new Error('AI_PROVIDER inválido');
   // OpenRouter requiere un identificador explícitamente gratuito.
   const model = provider === 'groq'
-    ? env.GROQ_MODEL || 'openai/gpt-oss-20b'
+    ? env.GROQ_MODEL || 'openai/gpt-oss-120b'
     : env.OPENROUTER_MODEL || 'openrouter/free';
   if (provider === 'openrouter' && model !== 'openrouter/free' && !/^[\w.-]+\/[\w.-]+:free$/.test(model))
     throw new Error('OpenRouter: solo modelos gratuitos');
@@ -26,7 +26,13 @@ export function readConfig(env = process.env) {
   if (!['true', 'false'].includes(debug)) {
     throw new Error('AI_DEBUG debe ser true o false');
   }
+  // Limpiar la terminal es opcional y solo tiene efecto con diagnóstico activo.
+  const clearConsole = env.AI_DEBUG_CLEAR_CONSOLE ?? 'false';
+  if (!['true', 'false'].includes(clearConsole)) {
+    throw new Error('AI_DEBUG_CLEAR_CONSOLE debe ser true o false');
+  }
   return {
+    clearConsole: clearConsole === 'true',
     debug: debug === 'true',
     provider,
     model,
