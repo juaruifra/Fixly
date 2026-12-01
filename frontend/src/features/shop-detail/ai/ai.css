@@ -1,0 +1,274 @@
+
+/* Secciones comunes de los agentes de inteligencia artificial. */
+
+.fixly-ai-section {
+  margin-top: 32px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.fixly-ai-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.fixly-ai-heading svg,
+.fixly-ai-recommendation > svg {
+  color: #258a75;
+  flex-shrink: 0;
+}
+
+.fixly-ai-muted {
+  margin-bottom: 14px;
+  color: var(--muted-foreground);
+  font-size: 0.88rem;
+}
+
+.fixly-ai-disclaimer {
+  margin-top: 12px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+/* Preguntas sugeridas. */
+
+.fixly-ai-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fixly-ai-suggestions button,
+.fixly-ai-error button {
+  padding: 9px 16px;
+  border: 1px solid #258a75;
+  border-radius: 24px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.fixly-ai-suggestions button:hover,
+.fixly-ai-error button:hover {
+  background: var(--muted);
+}
+
+/* Tarjetas del agente de recomendaciones. */
+
+.fixly-ai-recommendations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.fixly-ai-recommendation {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+
+.fixly-ai-recommendation h3 {
+  margin: 12px 0 8px;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.fixly-ai-recommendation p {
+  color: var(--muted-foreground);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+/* Botón flotante para abrir el asistente. */
+
+.fixly-ai-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-radius: 30px;
+  background: #186c5d;
+  color: white;
+  font-weight: 650;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  cursor: pointer;
+}
+
+/* Ventana flotante de conversación. */
+
+.fixly-ai-chat {
+  position: fixed;
+  right: 24px;
+  bottom: 88px;
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 32px));
+  height: 500px;
+  max-height: calc(100dvh - 112px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 20%);
+}
+
+.fixly-ai-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  background: #186c5d;
+  color: white;
+}
+
+.fixly-ai-chat-header strong {
+  flex: 1;
+}
+
+.fixly-ai-chat-header button {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.fixly-ai-chat-header button:hover {
+  background: rgb(255 255 255 / 15%);
+}
+
+/* Historial desplazable de la conversación. */
+
+.fixly-ai-messages {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.fixly-ai-message {
+  max-width: 90%;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fixly-ai-message.assistant {
+  align-self: flex-start;
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.fixly-ai-message.user {
+  align-self: flex-end;
+  background: #186c5d;
+  color: white;
+}
+
+/* Formulario y controles del chat. */
+
+.fixly-ai-chat-footer {
+  padding: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.fixly-ai-chat-footer .fixly-ai-muted {
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+}
+
+.fixly-ai-form {
+  display: flex;
+  gap: 8px;
+}
+
+.fixly-ai-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.85rem;
+}
+
+.fixly-ai-form button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #186c5d;
+  color: white;
+  cursor: pointer;
+}
+
+.fixly-ai-section button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fixly-ai-error {
+  margin-bottom: 12px;
+  color: var(--destructive);
+  font-size: 0.85rem;
+}
+
+.fixly-ai-error button {
+  margin-top: 8px;
+}
+
+/* Adaptación a pantallas pequeñas. */
+
+@media (max-width: 768px) {
+  .fixly-ai-recommendations {
+    grid-template-columns: 1fr;
+  }
+
+  .fixly-ai-section {
+    padding: 16px;
+  }
+
+  .fixly-ai-suggestions button {
+    max-width: 100%;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .fixly-ai-launcher {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .fixly-ai-chat {
+    right: 16px;
+    bottom: 80px;
+    max-height: calc(100dvh - 96px);
+  }
+}
