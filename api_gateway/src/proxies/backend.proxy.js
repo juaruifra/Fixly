@@ -1,46 +1,19 @@
-import { createProxyMiddleware } from "http-proxy-middleware";
+import { createProxy } from "./proxy.factory.js";
 
 /**
- * Crea el proxy encargado de reenviar las peticiones
- * al backend principal de Fixly.
+ * Configura el proxy del backend principal de Fixly.
  */
 export function createBackendProxy(config) {
-  return createProxyMiddleware({
+  return createProxy({
+    name: "Backend principal",
     target: config.backendUrl,
 
-    // Conservamos la ruta completa de la petición.
+    // Procesa las rutas de la API, excepto las de IA.
     pathFilter: (path) =>
-      path === "/api" || path.startsWith("/api/"),
+      (path === "/api" || path.startsWith("/api/")) &&
+      path !== "/api/ai" &&
+      !path.startsWith("/api/ai/"),
 
-    // Adapta la cabecera Host al servidor de destino.
-    changeOrigin: true,
-
-    proxyTimeout: config.backendTimeout,
-
-    on: {
-      error: (error, req, res) => {
-        console.error(
-          "[Gateway][Backend]",
-          req.method,
-          error.code || error.message
-        );
-
-        if (res.headersSent || res.destroyed) {
-          res.destroy();
-          return;
-        }
-
-        const timeout = [
-          "ETIMEDOUT",
-          "ESOCKETTIMEDOUT"
-        ].includes(error.code);
-
-        res.status(timeout ? 504 : 502).json({
-          message: timeout
-            ? "Tiempo de espera del backend agotado."
-            : "No se pudo contactar con el backend principal."
-        });
-      }
-    }
+    timeout: config.backendTimeout
   });
 }
