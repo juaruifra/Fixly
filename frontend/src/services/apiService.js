@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { normalizeAxiosError } from "@/utils/errorHandler";
 
-const baseURL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+const baseURL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 export const SESSION_TOKEN_KEY = "fixly-token";
 let unauthorizedHandler = null;
 

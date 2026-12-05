@@ -5,7 +5,7 @@ import { normalizeAxiosError } from "@/utils/errorHandler";
 // Dirección base del backend dedicado a los agentes de IA.
 const baseURL =
   import.meta.env.VITE_AI_API_URL ||
-  "http://localhost:3001/api/ai";
+  "http://localhost:8080/api/ai";
 
 // Instancia independiente de Axios para las peticiones de IA.
 // Ampliamos el tiempo de espera porque el backend puede
