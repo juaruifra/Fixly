@@ -1,5 +1,4 @@
 import express from "express";
-import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
@@ -24,9 +23,7 @@ import {
 } from "./middlewares/error.middleware.js";
 
 const app = express();
-const corsOrigin = process.env.CORS_ORIGIN?.trim();
 
-app.use(cors(corsOrigin ? { origin: corsOrigin } : undefined));
 app.use(helmet());
 app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(express.json());

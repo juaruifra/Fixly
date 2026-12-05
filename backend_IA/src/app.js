@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 import { readConfig } from './config/env.js';
@@ -16,11 +15,8 @@ import { rateLimit } from './middlewares/rate-limit.middleware.js';
 
 export function createApp(config = readConfig(), complete = createProvider(config)) {
   const app = express();
-  // Configuración común de seguridad, CORS y tamaño de entrada.
+  // Configuración común de seguridad y tamaño de entrada.
   app.disable('x-powered-by');
-  app.use(cors({
-    origin: config.origin
-  }));
   app.use(helmet());
   app.use(express.json({
     limit: '48kb'

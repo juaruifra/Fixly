@@ -39,7 +39,6 @@ export function readConfig(env = process.env) {
     key: (provider === 'groq' ? env.GROQ_API_KEY : env.OPENROUTER_API_KEY)?.trim(),
     port: integer('PORT', 3001, 1, 65535),
     host: env.HOST || '127.0.0.1',
-    origin: env.CORS_ORIGIN || 'http://localhost:4200',
     timeout: integer('AI_TIMEOUT_MS', 30000, 1000, 120000),
     ttl: integer('AI_CACHE_TTL_MS', 86400000, 1000, 86400000),
     dailyLimit: integer('AI_DAILY_LIMIT', 40, 1, 1000)

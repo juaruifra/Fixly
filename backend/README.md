@@ -26,7 +26,7 @@ Health: `http://localhost:3000/health`
 - `AppError` para errores controlados.
 - `helmet` para cabeceras de seguridad.
 - `morgan` para logging HTTP.
-- CORS configurable con `CORS_ORIGIN`; si no se configura, mantiene el comportamiento abierto anterior.
+- La gestión de CORS está centralizada en el API Gateway. El backend principal no aplica su propio middleware CORS.
 - Separación de `app.js` (Express) y `server.js` (MongoDB + arranque).
 
 Se mantienen el modelo, CRUD, `PATCH`, borrado `204`, Swagger, seed, health check y formato de respuestas existentes.

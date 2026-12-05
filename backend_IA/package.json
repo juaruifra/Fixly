@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "express": "^5.1.0",
-    "cors": "^2.8.5",
     "helmet": "^8.1.0",
     "swagger-ui-express": "^5.0.1"
   }
