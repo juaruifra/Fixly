@@ -36,6 +36,8 @@ build/
 **/build/
 coverage/
 **/coverage/
+tests-result.txt
+tests-coverage.txt
 .next/
 .nuxt/
 .vite/

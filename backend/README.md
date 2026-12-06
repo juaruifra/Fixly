@@ -6,6 +6,7 @@ La separación entre servicios y variantes y el tratamiento de los campos
 históricos se explica en [la documentación del catálogo](../docs/catalogo-publico.md).
 
 ## Arranque
+
 1. Tener MongoDB en ejecución.
 2. `npm install`
 3. Copiar `.env.example` a `.env` si es necesario.
@@ -21,6 +22,7 @@ Swagger: `http://localhost:3000/api/docs`
 Health: `http://localhost:3000/health`
 
 ## Mejoras de esta versión
+
 - Validación HTTP con `express-validator` para bodies e IDs.
 - Middleware central de validación y errores, incluido 404.
 - `AppError` para errores controlados.
@@ -28,6 +30,10 @@ Health: `http://localhost:3000/health`
 - `morgan` para logging HTTP.
 - La gestión de CORS está centralizada en el API Gateway. El backend principal no aplica su propio middleware CORS.
 - Separación de `app.js` (Express) y `server.js` (MongoDB + arranque).
+- Actualización de dependencias para corregir vulnerabilidades detectadas mediante `npm audit`.
+- Configuración independiente del entorno de pruebas mediante `.env.test`.
+- Validación previa del entorno de pruebas para evitar conexiones accidentales a la base de datos de desarrollo.
+- Ejecución de pruebas unitarias y de integración con posibilidad de generar informes de cobertura.
 
 Se mantienen el modelo, CRUD, `PATCH`, borrado `204`, Swagger, seed, health check y formato de respuestas existentes.
 
@@ -84,12 +90,7 @@ La guía técnica de los contratos y consultas está en [la documentación del c
 
 El endpoint `GET /api/categories/paginated` acepta `search`, `status=all|active|inactive|deleted`, `limit` entre 1 y 50 y `offset` no negativo. Devuelve `{items,total,limit,offset}` y `serviceCount` por categoría. Conserva intacto `GET /api/categories`, usado por los formularios y proveedores existentes.
 
-Shop List usa `/api/shop` y Shop Detail usa `/api/shopDetail`, con módulos
-independientes. Detail está dividido en `src/routes/shop-detail.routes.js`,
-`src/controllers/shop-detail.controller.js`,
-`src/services/shop-detail.service.js` y
-`src/repositories/shop-detail.repository.js`; `app.js` monta cada router en su
-propio prefijo. Las respuestas públicas mantienen su formato.
+Shop List usa `/api/shop` y Shop Detail usa `/api/shopDetail`, con módulos independientes. Detail está dividido en `src/routes/shop-detail.routes.js`, `src/controllers/shop-detail.controller.js`, `src/services/shop-detail.service.js` y `src/repositories/shop-detail.repository.js`; `app.js` monta cada router en su propio prefijo. Las respuestas públicas mantienen su formato.
 
 Los avatares de perfiles no forman parte del catálogo público ni de los endpoints genéricos de administración de imágenes. `Image.entityId` contiene el ID del perfil y la propiedad se comprueba mediante `Profile.owner`. Se guardan como URLs HTTP(S); si la URL externa es pública, la API no puede volverla privada. Al eliminar un perfil se intenta borrar su avatar antes que el documento; MongoDB standalone no garantiza atomicidad entre ambas colecciones.
 
@@ -103,6 +104,223 @@ El checkout vuelve a comprobar en MongoDB que las variantes, servicios y categor
 
 La conexión actual usa MongoDB standalone, que no admite transacciones multidocumento. El checkout guarda una clave interna única para recuperar el mismo pedido si se reintenta después de crearlo, y bloquea cambios del carrito mientras procesa. Esto evita duplicar pedidos en los reintentos cubiertos, pero no constituye una transacción que bloquee cambios concurrentes en variantes; esa limitación se conserva explícitamente.
 
+## Dependencias y seguridad
+
+Las dependencias del backend se gestionan mediante `package.json` y `package-lock.json`.
+
+Para comprobar si existen vulnerabilidades conocidas en las dependencias instaladas:
+
+```bash
+npm audit
+```
+
+El archivo `package.json` incluye una configuración `overrides` para actualizar las dependencias transitivas `glob` y `minimatch` utilizadas por `swagger-jsdoc`.
+
+Esta configuración permite corregir las vulnerabilidades detectadas sin eliminar Swagger ni sustituir la librería de documentación.
+
+Las versiones forzadas mediante `overrides` deben revisarse cuando se actualice `swagger-jsdoc`, comprobando su compatibilidad y el funcionamiento de la documentación.
+
+No se recomienda ejecutar `npm audit fix --force` sin revisar previamente los cambios propuestos, ya que podría introducir incompatibilidades entre dependencias.
+
 ## Pruebas
 
-`npm test` ejecuta las pruebas unitarias y de integración. Estas últimas requieren `MONGODB_TEST_URI` apuntando a MongoDB local y una base cuyo nombre empiece por `fixly_test_`; usan y eliminan únicamente esa base temporal.
+El backend dispone de pruebas unitarias y de integración que utilizan el sistema de pruebas nativo de Node.js (`node:test`).
+
+Las pruebas de integración utilizan una instancia local de MongoDB y una base de datos independiente de la utilizada durante el desarrollo.
+
+### Configuración del entorno de pruebas
+
+Antes de ejecutar las pruebas:
+
+1. Tener instaladas las dependencias mediante `npm install`.
+2. Tener MongoDB local en ejecución.
+3. Copiar `.env.test.example` a `.env.test`.
+4. Comprobar que la configuración corresponde exclusivamente al entorno de pruebas.
+
+En Windows PowerShell, desde el directorio `backend`:
+
+```powershell
+Copy-Item .env.test.example .env.test
+```
+
+Este comando solo es necesario cuando todavía no existe el archivo `.env.test`.
+
+La configuración del entorno de pruebas es la siguiente:
+
+```dotenv
+# Entorno de ejecución de las pruebas.
+NODE_ENV=test
+
+# Base de datos local exclusiva para las pruebas de integración.
+# Los tests pueden eliminar completamente esta base de datos.
+MONGODB_TEST_URI=mongodb://127.0.0.1:27017/fixly_test_db
+MONGODB_URI=mongodb://127.0.0.1:27017/fixly_test_db
+
+# Configuración de autenticación exclusiva para las pruebas.
+JWT_SECRET=fixly-test-secret-not-for-production
+JWT_EXPIRES_IN=1h
+AUTH_DISABLED=false
+
+# Impedir el reinicio destructivo mediante el seed.
+ALLOW_DESTRUCTIVE_SEED_RESET=false
+```
+
+El archivo `.env.test` es independiente de `.env` y está excluido del control de versiones mediante el `.gitignore` general del proyecto.
+
+El archivo `.env.test.example` sí se incluye en el repositorio para facilitar la configuración a otros desarrolladores.
+
+La clave JWT de ejemplo es exclusiva para las pruebas y no debe utilizarse en desarrollo ni en producción.
+
+### Protección de la base de datos
+
+**Advertencia:** las pruebas de integración pueden crear y eliminar completamente la base de datos de pruebas, incluidas sus colecciones y documentos.
+
+No se debe utilizar una base de datos que contenga información que se quiera conservar.
+
+Para reducir el riesgo de utilizar accidentalmente la base de datos de desarrollo o producción, se incorpora una validación previa mediante el archivo:
+
+```text
+scripts/validate-test-env.js
+```
+
+El script comprueba las siguientes condiciones:
+
+- `NODE_ENV` debe ser `test`.
+- `MONGODB_TEST_URI` debe estar definida.
+- `MONGODB_URI` y `MONGODB_TEST_URI` deben coincidir.
+- La conexión debe utilizar el protocolo `mongodb:`.
+- El servidor de MongoDB debe ser local.
+- El nombre de la base de datos debe comenzar por `fixly_test_` y ajustarse al patrón permitido.
+- La URI no debe contener credenciales, parámetros adicionales ni fragmentos.
+- `ALLOW_DESTRUCTIVE_SEED_RESET` debe ser `false`.
+
+Si alguna de estas condiciones no se cumple, el script finaliza con un código de error y npm cancela la ejecución de las pruebas.
+
+La validación no establece conexiones con MongoDB ni modifica datos.
+
+Las variables de entorno previamente definidas en el sistema tienen prioridad sobre las cargadas mediante `--env-file`. Por este motivo, se valida la configuración efectiva del proceso antes de ejecutar las pruebas.
+
+Esta protección constituye una medida adicional de seguridad y no sustituye las comprobaciones realizadas por las propias pruebas de integración ni el aislamiento de las bases de datos.
+
+### Validación independiente del entorno
+
+Para comprobar únicamente la configuración, sin ejecutar las pruebas:
+
+```bash
+npm run pretest
+```
+
+Si la configuración es correcta, se mostrará:
+
+```text
+[TEST] Entorno de pruebas validado correctamente.
+```
+
+Si existe algún problema, se mostrará el motivo por el que se ha cancelado la ejecución.
+
+### Ejecución de las pruebas
+
+Desde el directorio `backend`:
+
+```bash
+npm test
+```
+
+Este comando ejecuta automáticamente la validación previa y, si se supera, inicia las pruebas unitarias y de integración.
+
+Los scripts correspondientes de `package.json` son:
+
+```json
+"pretest": "node --env-file=.env.test scripts/validate-test-env.js",
+"test": "node --env-file=.env.test --test --test-concurrency=1"
+```
+
+La opción `--test-concurrency=1` permite ejecutar los archivos de pruebas secuencialmente, evitando interferencias entre las pruebas de integración que comparten la misma base de datos temporal.
+
+No se recomienda ejecutar directamente `node --test`, ya que de esta forma se omite la validación automática de `pretest`.
+
+No es necesario arrancar manualmente el backend mediante `npm run dev` para ejecutar las pruebas.
+
+### Cobertura de código
+
+Para ejecutar las pruebas y obtener un informe de cobertura:
+
+```bash
+npm test -- --experimental-test-coverage
+```
+
+El informe incluye información sobre:
+
+- Porcentaje de líneas ejecutadas.
+- Porcentaje de ramas ejecutadas.
+- Porcentaje de funciones ejecutadas.
+- Líneas de código no cubiertas.
+- Cobertura individual de los archivos incluidos en el informe.
+
+La cobertura permite identificar partes del código que necesitan pruebas adicionales, aunque un porcentaje elevado no garantiza por sí solo la ausencia de errores o vulnerabilidades.
+
+### Guardar los resultados de las pruebas
+
+En Windows PowerShell, se puede guardar la salida de las pruebas en un archivo de texto:
+
+```powershell
+npm test 2>&1 | Tee-Object -FilePath tests-result.txt
+```
+
+Para guardar los resultados junto con el informe de cobertura:
+
+```powershell
+npm test -- --experimental-test-coverage 2>&1 | Tee-Object -FilePath tests-coverage.txt
+```
+
+No es necesario ejecutar ambos comandos. El segundo incluye tanto los resultados de las pruebas como la información de cobertura.
+
+Los archivos generados:
+
+- `tests-result.txt`
+- `tests-coverage.txt`
+
+están excluidos del control de versiones mediante el `.gitignore` general del proyecto.
+
+### Áreas cubiertas por las pruebas
+
+Las pruebas existentes incluyen, entre otras, las siguientes funcionalidades:
+
+- Autenticación y autorización por roles.
+- Registro e inicio de sesión.
+- Revocación de tokens JWT.
+- Invalidación de sesiones tras cambiar la contraseña.
+- Gestión de usuarios, roles y trabajadores.
+- Gestión de perfiles y avatares.
+- Selección del perfil predeterminado.
+- Gestión de categorías, servicios y variantes.
+- Generación automática de SKU.
+- Gestión y visibilidad de imágenes.
+- Catálogo público.
+- Home, Shop List y Shop Detail.
+- Validación de filtros, búsqueda, ordenación y paginación.
+- Carrito y checkout.
+- Gestión de pedidos.
+- Migraciones del catálogo.
+- Documentación Swagger.
+- Validación de datos y tratamiento de errores.
+
+### Última ejecución completa verificada
+
+En la ejecución completa con cobertura realizada antes de incorporar el script `pretest`, se obtuvieron los siguientes resultados:
+
+| Indicador | Resultado |
+| --- | ---: |
+| Pruebas superadas | 80 |
+| Pruebas fallidas | 0 |
+| Pruebas omitidas | 0 |
+| Pruebas canceladas | 0 |
+| Cobertura de líneas | 89,51 % |
+| Cobertura de ramas | 72,99 % |
+| Cobertura de funciones | 80,38 % |
+
+Estos porcentajes corresponden a los archivos incluidos en el informe de cobertura de dicha ejecución y pueden variar conforme evolucione el proyecto.
+
+Posteriormente se incorporó el script de validación previa del entorno, cuyo funcionamiento se comprobó de forma independiente mediante `npm run pretest`, tanto con una configuración incompleta como con una configuración válida.
+
+La ejecución completa de las pruebas no se ha repetido después de incorporar esta validación previa.
