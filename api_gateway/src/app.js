@@ -13,6 +13,22 @@ import { createAiProxy } from "./proxies/ai.proxy.js";
 export function createApp(settings = config) {
   const app = express();
 
+  // El Gateway es el punto de entrada y no confía en proxies anteriores.
+  app.set("trust proxy", false);
+
+  // Elimina las cabeceras de identificación del cliente que podrían
+  // haber sido manipuladas antes de llegar al Gateway.
+  app.use((req, _res, next) => {
+    delete req.headers["x-forwarded-for"];
+    delete req.headers["x-forwarded-host"];
+    delete req.headers["x-forwarded-proto"];
+    delete req.headers["x-forwarded-port"];
+    delete req.headers["x-real-ip"];
+    delete req.headers["forwarded"];
+
+    next();
+  });
+
   // Cabeceras básicas de seguridad.
   app.use(helmet());
 

@@ -14,6 +14,11 @@ export function createProxy({
     target,
     pathFilter,
     changeOrigin: true,
+
+    // Añade las cabeceras X-Forwarded-* con los datos
+    // de la conexión recibida por el Gateway.
+    xfwd: true,
+
     proxyTimeout: timeout,
 
     on: {

@@ -15,6 +15,11 @@ import { rateLimit } from './middlewares/rate-limit.middleware.js';
 
 export function createApp(config = readConfig(), complete = createProvider(config)) {
   const app = express();
+
+  // Confía en el API Gateway cuando la conexión procede de loopback.
+  // Permite obtener la IP original del cliente mediante X-Forwarded-For.
+  app.set('trust proxy', 'loopback');
+
   // Configuración común de seguridad y tamaño de entrada.
   app.disable('x-powered-by');
   app.use(helmet());
