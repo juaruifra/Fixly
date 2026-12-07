@@ -15,6 +15,7 @@ export function FixlyNavbarNavigation({ user, status, personalMenu = null }) {
         <Link to="/services"><PanelsTopLeftIcon aria-hidden="true" /> Administración</Link>
       )}
       {status === "anonymous" && <Link to="/login">Iniciar sesión</Link>}
+      {status === "anonymous" && <Link to="/register">Crear cuenta</Link>}
       {status === "unavailable" && <Link to="/login">Comprobar sesión</Link>}
       {status === "authenticated" && personalMenu}
       <ThemeSelector />

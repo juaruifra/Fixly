@@ -61,16 +61,21 @@ test("Home pública y navegación respetan estados y roles", async (context) => 
       };
       const anonymous = renderNav({ status: "anonymous" });
       assert.match(anonymous, /href="\/login"/);
+      assert.match(anonymous, /href="\/register"/);
       assert.doesNotMatch(anonymous, /href="\/services"|href="\/account"/);
       const client = renderNav({ status: "authenticated", user: { role: { name: "CLIENT" } } });
       assert.match(client, /href="\/account"/);
       assert.match(client, /href="\/account\/profiles"/);
       assert.doesNotMatch(client, /href="\/services"/);
+      assert.doesNotMatch(client, /href="\/register"/);
       assert.match(client, /Cerrar sesión/);
       const admin = renderNav({ status: "authenticated", user: { role: { name: "ADMIN" } } });
       assert.match(admin, /href="\/services"/);
+      assert.doesNotMatch(admin, /href="\/register"/);
       assert.match(admin, /href="\/account\/profiles"/);
-      assert.match(renderNav({ status: "unavailable" }), /Comprobar sesión/);
+      const unavailable = renderNav({ status: "unavailable" });
+      assert.match(unavailable, /Comprobar sesión/);
+      assert.doesNotMatch(unavailable, /href="\/register"/);
     });
 
     await context.test("la sidebar contiene solo navegación administrativa", () => {

@@ -981,6 +981,27 @@ h2 {
   min-height: 44px;
 }
 
+.auth-form-switch {
+  margin: 18px 0 0;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.auth-form-switch a,
+.field-error a {
+  color: #258a75;
+  font-weight: 700;
+}
+
+.auth-session-unavailable {
+  display: grid;
+  gap: 14px;
+}
+
+.auth-session-unavailable p {
+  margin: 0;
+}
+
 .account-details {
   display: grid;
   gap: 12px;

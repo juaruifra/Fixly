@@ -112,3 +112,20 @@ y el detalle del servicio pueden seguir funcionando.
 
 Las respuestas de los agentes son orientativas y no sustituyen
 la información comercial del catálogo.
+
+## Registro público de clientes
+
+`/register` permite crear una cuenta de cliente mediante el endpoint existente
+`POST /api/auth/register`, a través de `apiService` y el API Gateway. El servidor
+asigna el rol CLIENT. Tras recibir el JWT, el frontend consulta `/auth/me` y solo
+guarda el token en `sessionStorage` cuando el servidor confirma la identidad y
+el rol. Si la verificación falla después de crear la cuenta, se indica iniciar
+sesión en vez de enviar de nuevo el registro.
+
+La navegación muestra «Crear cuenta» solo cuando la sesión es anónima. Reglas,
+errores y detalles del flujo están en [la guía técnica de registro](../docs/registro-clientes.md).
+Las pruebas focales se ejecutan desde `frontend` con:
+
+```powershell
+node --test --test-concurrency=1 test/register-form.test.js test/home-public.render.test.js
+```

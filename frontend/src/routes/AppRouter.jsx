@@ -26,6 +26,7 @@ const WorkerList = lazy(() => import("@/pages/workers/WorkerList"));
 const WorkerCreate = lazy(() => import("@/pages/workers/WorkerCreate"));
 const WorkerEdit = lazy(() => import("@/pages/workers/WorkerEdit"));
 const Login = lazy(() => import("@/pages/auth/Login"));
+const Register = lazy(() => import("@/pages/auth/Register"));
 const Home = lazy(() => import("@/pages/public/Home"));
 const ShopList = lazy(() => import("@/pages/public/ShopList"));
 const ShopDetail = lazy(() => import("@/pages/public/ShopDetail"));
@@ -53,6 +54,7 @@ export function AppRouter() {
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<ShopList />} />
           <Route path="/shop/:slug" element={<ShopDetail />} />

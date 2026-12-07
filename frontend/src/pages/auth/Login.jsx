@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { PageLoader } from "@/components/common/PageLoader";
+import { loginDestination } from "@/pages/auth/authDestination";
 import { loginSchema } from "@/pages/auth/loginSchema";
 import { useAuth } from "@/providers/AuthProvider";
 
-export function loginDestination(user) {
-  return user?.role?.name === "ADMIN" ? "/services" : "/";
-}
+export { loginDestination };
 
 // El formulario delega la verificación y conservación de la sesión al contexto.
 export default function Login() {
@@ -105,6 +104,7 @@ export default function Login() {
             {isSubmitting ? "Comprobando…" : "Iniciar sesión"}
           </button>
         </form>
+        <p className="auth-form-switch">¿Todavía no tienes cuenta? <Link to="/register">Regístrate</Link></p>
       </section>
     </div>
   );
