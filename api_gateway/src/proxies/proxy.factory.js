@@ -10,6 +10,10 @@ export function createProxy({
   pathFilter,
   timeout
 }) {
+  // Identifica las peticiones cuyo tiempo de espera se ha agotado.
+  // WeakSet permite liberar las referencias automáticamente.
+  const timedOutRequests = new WeakSet();
+
   return createProxyMiddleware({
     target,
     pathFilter,
@@ -22,6 +26,13 @@ export function createProxy({
     proxyTimeout: timeout,
 
     on: {
+      // Registra el timeout de la petición saliente al backend.
+      proxyReq: (proxyReq, req) => {
+        proxyReq.once("timeout", () => {
+          timedOutRequests.add(req);
+        });
+      },
+
       error: (error, req, res) => {
         console.error(
           `[Gateway][${name}]`,
@@ -34,10 +45,14 @@ export function createProxy({
           return;
         }
 
-        const isTimeout = [
-          "ETIMEDOUT",
-          "ESOCKETTIMEDOUT"
-        ].includes(error.code);
+        // Distingue los timeouts de otras interrupciones
+        // de conexión, aunque generen un ECONNRESET.
+        const isTimeout =
+          timedOutRequests.has(req) ||
+          [
+            "ETIMEDOUT",
+            "ESOCKETTIMEDOUT"
+          ].includes(error.code);
 
         res.status(isTimeout ? 504 : 502).json({
           message: isTimeout
