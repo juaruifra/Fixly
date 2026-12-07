@@ -11,9 +11,9 @@ const options = {
     },
     servers: [
       {
-        url:
-          process.env.SWAGGER_SERVER_URL ||
-          `http://localhost:${process.env.PORT || 3000}`,
+        // Utiliza el mismo origen desde el que se accede a Swagger,
+        // salvo que se configure explícitamente otro servidor.
+        url: process.env.SWAGGER_SERVER_URL || "/",
         description: "Servidor de la API",
       },
     ],

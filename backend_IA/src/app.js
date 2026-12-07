@@ -37,8 +37,11 @@ export function createApp(config = readConfig(), complete = createProvider(confi
       configured: Boolean(config.key)
     })
   );
+  
+  // Permite acceder a Swagger directamente desde el backend IA
+  // o a través del API Gateway.
   app.use(
-    '/api/docs',
+    ['/api/docs', '/api/ai/docs'],
     helmet({
       contentSecurityPolicy: {
         directives: {
@@ -52,6 +55,7 @@ export function createApp(config = readConfig(), complete = createProvider(confi
     swaggerUi.serve,
     swaggerUi.setup(swaggerSpec)
   );
+
   // Una sola instancia de infraestructura para los dos agentes.
   const runtime = createAiRuntime(config, complete);
   const faqController = createFaqController(createFaqService(runtime));
