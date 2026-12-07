@@ -70,3 +70,6 @@ __pycache__/
 
 # Nested Git repositories and Git worktrees
 **/.git/
+
+# Procesos locales gestionados por los scripts de Fixly
+.fixly-processes.json
