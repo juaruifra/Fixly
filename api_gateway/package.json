@@ -4,7 +4,7 @@
   "description": "API Gateway de Fixly",
   "main": "src/server.js",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
     "dev": "node --watch --env-file=.env src/server.js",
     "start": "node --env-file=.env src/server.js"
   },
