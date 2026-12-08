@@ -120,7 +120,7 @@ export default function VariantList() {
     async (variant) => {
       const confirmed = await confirmServiceAction({
         title: "Eliminar variante",
-        message: `¿Quieres eliminar “${variant.name}”? Podrás restaurarla después.`,
+        message: `¿Quieres eliminar “${variant.name}”? Podrás restaurarla después si su servicio y categoría están disponibles.`,
         confirmText: "Eliminar",
         danger: true,
       });

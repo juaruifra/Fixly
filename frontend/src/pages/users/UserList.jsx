@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useUsers } from "@/hooks/useUsers";
 import { confirmServiceAction } from "@/utils/confirmAction";
+import { useAuth } from "@/providers/AuthProvider";
 
 const RECORD_FILTERS = [
   { value: "all", label: "Todos" },
@@ -31,6 +32,7 @@ function getUserRowClassName(user) {
 
 export default function UserList() {
   const [recordFilter, setRecordFilter] = useState("all");
+  const { user: authenticatedUser } = useAuth();
   const {
     users,
     loading,
@@ -57,6 +59,22 @@ export default function UserList() {
         return true;
       }),
     [recordFilter, users],
+  );
+
+  const operationalAdminCount = useMemo(
+    () => users.filter((account) =>
+      account.role?.name === "ADMIN" &&
+      account.active &&
+      !account.deletedAt &&
+      account.role.active &&
+      !account.role.deletedAt
+    ).length,
+    [users],
+  );
+
+  const isOwnAccount = useCallback(
+    (account) => String(account._id) === String(authenticatedUser?._id ?? ""),
+    [authenticatedUser],
   );
 
   const retryUsers = useCallback(() => loadUsers(), [loadUsers]);
@@ -113,7 +131,9 @@ export default function UserList() {
         cell: ({ row }) => (
           <Switch
             checked={Boolean(row.original.active)}
-            disabled={submitting || Boolean(row.original.deletedAt)}
+            disabled={submitting || Boolean(row.original.deletedAt) ||
+              (isOwnAccount(row.original) && row.original.active) ||
+              (row.original.role?.name === "ADMIN" && row.original.active && operationalAdminCount <= 1)}
             onCheckedChange={(active) => updateActive(row.original, active)}
             aria-label={`${row.original.active ? "Desactivar" : "Activar"} usuario ${row.original.name}`}
           />
@@ -140,7 +160,7 @@ export default function UserList() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={submitting}
+                disabled={submitting || !row.original.role?.active || Boolean(row.original.role?.deletedAt)}
                 onClick={() => restore(row.original)}
               >
                 <RotateCcwIcon />
@@ -161,7 +181,8 @@ export default function UserList() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  disabled={submitting}
+                  disabled={submitting || isOwnAccount(row.original) ||
+                    (row.original.role?.name === "ADMIN" && row.original.active && operationalAdminCount <= 1)}
                   onClick={() => remove(row.original)}
                   aria-label={`Eliminar usuario ${row.original.name}`}
                   title="Eliminar"
@@ -174,7 +195,7 @@ export default function UserList() {
         ),
       },
     ],
-    [remove, restore, submitting, updateActive],
+    [isOwnAccount, operationalAdminCount, remove, restore, submitting, updateActive],
   );
 
   const tableContent = loading ? (
@@ -206,6 +227,10 @@ export default function UserList() {
           Crear usuario
         </Button>
       </div>
+
+      <p className="integrity-notice" role="note">
+        No puedes eliminar ni desactivar tu propia cuenta ni modificar tu propio rol. Fixly debe conservar al menos un administrador activo.
+      </p>
 
       <div className="service-record-filters" aria-label="Filtrar usuarios">
         {RECORD_FILTERS.map(({ value, label }) => (

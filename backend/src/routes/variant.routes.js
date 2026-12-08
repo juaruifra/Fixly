@@ -273,7 +273,7 @@ router.post("/", createValidation, variantController.create);
  *         schema: { type: string }
  *     responses:
  *       200: { description: Variante restaurada }
- *       409: { description: La variante no estaba eliminada }
+ *       409: { description: La variante no estaba eliminada o su servicio/categoría está eliminado/inexistente }
  */
 router.patch("/:id/restore", idValidation, variantController.restore);
 

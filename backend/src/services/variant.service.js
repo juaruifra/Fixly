@@ -135,6 +135,12 @@ async function getServiceOrThrow(serviceId) {
   if (service.deletedAt != null) {
     throw new AppError("Cannot use a deleted service", 409);
   }
+  if (!service.category) {
+    throw new AppError("Service category not found", 404);
+  }
+  if (service.category.deletedAt != null) {
+    throw new AppError("Cannot use a service whose category is deleted", 409);
+  }
   return service;
 }
 
@@ -321,12 +327,26 @@ export const variantService = {
   },
   async restore(id) {
     validateId(id);
-    const item = await variantRepository.restoreById(id);
-    if (item) return item;
     const existing = await getVariantOrThrow(id);
     if (existing.deletedAt == null) {
       throw new AppError("Variant is not deleted", 409);
     }
+
+    const serviceId = String(existing.service?._id ?? existing.service);
+    const service = await serviceRepository.findById(serviceId);
+    if (!service) throw new AppError("Service not found", 404);
+    if (service.deletedAt != null) {
+      throw new AppError("Cannot restore variant because its service is deleted", 409);
+    }
+    if (!service.category) {
+      throw new AppError("Category not found", 404);
+    }
+    if (service.category.deletedAt != null) {
+      throw new AppError("Cannot restore variant because its category is deleted", 409);
+    }
+
+    const item = await variantRepository.restoreById(id);
+    if (item) return item;
     throw new AppError("Variant could not be restored", 409);
   },
   async setActive(id, active) {

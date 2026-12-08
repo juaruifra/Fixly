@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useRoles } from "@/hooks/useRoles";
 import { confirmServiceAction } from "@/utils/confirmAction";
+import { isEssentialRoleName } from "@/features/roles/roleProtection";
 
 const RECORD_FILTERS = [
   { value: "all", label: "Todos" },
@@ -92,7 +93,18 @@ export default function RoleList() {
 
   const columns = useMemo(
     () => [
-      { accessorKey: "name", header: "Nombre" },
+      {
+        accessorKey: "name",
+        header: "Nombre",
+        cell: ({ row, getValue }) => (
+          <div className="system-role-name">
+            <strong>{getValue()}</strong>
+            {isEssentialRoleName(row.original.name) && (
+              <Badge variant="chip" tone="neutral">Rol protegido del sistema</Badge>
+            )}
+          </div>
+        ),
+      },
       {
         accessorKey: "description",
         header: "Descripción",
@@ -105,7 +117,7 @@ export default function RoleList() {
         cell: ({ row }) => (
           <Switch
             checked={Boolean(row.original.active)}
-            disabled={submitting || Boolean(row.original.deletedAt)}
+            disabled={submitting || Boolean(row.original.deletedAt) || isEssentialRoleName(row.original.name)}
             onCheckedChange={(active) => updateActive(row.original, active)}
             aria-label={`${row.original.active ? "Desactivar" : "Activar"} rol ${row.original.name}`}
           />
@@ -153,7 +165,7 @@ export default function RoleList() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  disabled={submitting}
+                  disabled={submitting || isEssentialRoleName(row.original.name)}
                   onClick={() => remove(row.original)}
                   aria-label={`Eliminar rol ${row.original.name}`}
                   title="Eliminar"
@@ -198,6 +210,10 @@ export default function RoleList() {
           Crear rol
         </Button>
       </div>
+
+      <p className="integrity-notice" role="note">
+        Los roles del sistema son imprescindibles para el funcionamiento de Fixly. No pueden eliminarse, desactivarse ni cambiar de nombre.
+      </p>
 
       <div className="service-record-filters" aria-label="Filtrar roles">
         {RECORD_FILTERS.map(({ value, label }) => (

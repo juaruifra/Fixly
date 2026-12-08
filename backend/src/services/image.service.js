@@ -179,6 +179,13 @@ export const imageService = {
   async update(id, data) {
     validateId(id);
     const updates = sanitizeUpdate(data);
+    const existing = await imageRepository.findById(id);
+    if (!existing) throw new AppError("Image not found", 404);
+    const entity = await imageRepository.findRelatedEntity(existing.entityType, existing.entityId);
+    if (!entity) throw new AppError("Related entity not found", 404);
+    if (entity.deletedAt != null) {
+      throw new AppError("Cannot attach an image to a deleted entity", 409);
+    }
     const image = await imageRepository.updateById(id, updates);
     if (!image) throw new AppError("Image not found", 404);
     return image;

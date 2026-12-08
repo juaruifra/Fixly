@@ -234,7 +234,7 @@ router.post("/", createValidation, serviceController.create);
  *     responses:
  *       200: { description: Servicio restaurado }
  *       404: { description: Servicio no encontrado }
- *       409: { description: El servicio no está eliminado }
+ *       409: { description: El servicio no está eliminado o su categoría está eliminada/inexistente }
  */
 router.patch("/:id/restore", idValidation, serviceController.restore);
 
@@ -349,7 +349,7 @@ router.patch("/:id", updateValidation, serviceController.update);
  *         schema: { type: string }
  *     responses:
  *       204: { description: Servicio eliminado lógicamente }
- *       409: { description: El servicio ya estaba eliminado }
+ *       409: { description: El servicio ya estaba eliminado o tiene variantes no eliminadas }
  */
 router.delete("/:id", idValidation, serviceController.remove);
 

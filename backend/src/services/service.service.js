@@ -222,8 +222,8 @@ export const serviceService = {
       throw new AppError("Service is already deleted", 409);
     }
 
-    // También cuentan variantes eliminadas: sus SKU y pedidos siguen referenciándolas.
-    const variantCount = await variantRepository.countByService(id);
+    // Solo las variantes no eliminadas impiden borrar el servicio.
+    const variantCount = await variantRepository.countActiveByService(id);
     if (variantCount > 0) {
       throw new AppError(
         "Cannot delete service while variants are associated with it.",
@@ -241,12 +241,20 @@ export const serviceService = {
   },
   async restore(id) {
     validateId(id);
-    const item = await serviceRepository.restoreById(id);
-    if (item) return item;
     const existing = await getExistingOrThrow(id);
     if (existing.deletedAt == null) {
       throw new AppError("Service is not deleted", 409);
     }
+
+    const categoryId = getCategoryId(existing.category);
+    const category = await categoryRepository.findById(categoryId);
+    if (!category) throw new AppError("Category not found", 404);
+    if (category.deletedAt != null) {
+      throw new AppError("Cannot restore service because its category is deleted", 409);
+    }
+
+    const item = await serviceRepository.restoreById(id);
+    if (item) return item;
     throw new AppError("Service could not be restored", 409);
   },
   async setActive(id, active) {

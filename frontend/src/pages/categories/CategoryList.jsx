@@ -58,7 +58,7 @@ export default function CategoryList() {
   async function remove(category) {
     const confirmed = await confirmServiceAction({
       title: "Eliminar categoría",
-      message: `¿Quieres eliminar “${category.name}”? Si tiene servicios, no podrá eliminarse.`,
+      message: `¿Quieres eliminar “${category.name}”? No podrá eliminarse si conserva servicios no eliminados.`,
       confirmText: "Eliminar",
       danger: true,
     });

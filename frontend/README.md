@@ -129,3 +129,34 @@ Las pruebas focales se ejecutan desde `frontend` con:
 ```powershell
 node --test --test-concurrency=1 test/register-form.test.js test/home-public.render.test.js
 ```
+
+## Integridad referencial en la interfaz
+
+Los listados y formularios muestran restricciones de roles esenciales y usuarios administrativos. Los roles protegidos usan «Rol protegido del sistema» y deshabilitan nombre, desactivación y eliminación; los usuarios deshabilitan visualmente la cuenta propia y las operaciones que dejarían sin el último administrador. Las restricciones definitivas se aplican siempre en el backend.
+
+Los borrados del catálogo explican que solo bloquean hijos no eliminados. Restaurar una entidad muestra el requisito de padres disponibles mediante confirmaciones y errores HTTP centralizados.
+
+Consulta [Integridad referencial](../docs/integridad-referencial.md) para el modelo completo, limitaciones y pruebas.
+
+## Arquitectura y estructura
+
+- `src/pages`: rutas públicas y administrativas.
+- `src/features`: formularios, schemas y lógica agrupada por entidad.
+- `src/hooks`: estado y operaciones administrativas HTTP.
+- `src/services`: Axios y contratos con el API Gateway.
+- `src/providers`: sesión, perfiles, tema y datos compartidos.
+- `src/routes`: rutas lazy, layout público y protección por rol.
+- `src/layouts`: navegación pública y estructura administrativa.
+- `src/components`: tabla, paginación, carga, errores y controles UI.
+
+## Navegación y sesión
+
+Las rutas públicas utilizan `PublicLayout`; las privadas utilizan `RequireAuth` y el layout administrativo. `AuthProvider` conserva la sesión en `sessionStorage`, restaura `/auth/me`, distingue estados checking/anonymous/unavailable/authenticated y protege respuestas antiguas mediante `requestId`. El registro público verifica `/auth/me` antes de persistir el JWT.
+
+## Administración y restricciones visuales
+
+Los formularios y listados administran categorías, servicios, variantes, roles y usuarios. Los borrados muestran la regla real del catálogo. Los roles esenciales se identifican como «Rol protegido del sistema» y no permiten nombre, desactivación ni eliminación; los usuarios muestran la cuenta propia y el administrador operativo protegido.
+
+## Tema, compilación y limitaciones
+
+La aplicación admite tema claro y oscuro mediante `ThemeProvider` y mantiene diseño responsive con las clases existentes. Ejecuta `npm run build` para compilar una entrega frontend. Las restricciones visuales no sustituyen las validaciones backend. Las pruebas manuales deben realizarse con el backend, MongoDB y API Gateway activos.

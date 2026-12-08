@@ -53,6 +53,15 @@ function validateProfileData(data, { creating = false } = {}) {
   return { name };
 }
 
+async function validateOwnerOrThrow(ownerId) {
+  validateId(ownerId, "user");
+  const owner = await userRepository.findById(ownerId);
+  if (!owner || owner.deletedAt != null) {
+    throw new AppError("User not found", 404);
+  }
+  return owner;
+}
+
 function toPublicProfile(profile, avatar = null) {
   return {
     id: String(profile._id),
@@ -65,7 +74,7 @@ function toPublicProfile(profile, avatar = null) {
 
 export const profileService = {
   async list(ownerId) {
-    validateId(ownerId, "user");
+    await validateOwnerOrThrow(ownerId);
     const profiles = await profileRepository.findAllByOwner(ownerId);
     const avatars = await imageRepository.findAvatarsByProfiles(
       profiles.map((profile) => profile._id),
@@ -78,7 +87,7 @@ export const profileService = {
     );
   },
   async getById(ownerId, id) {
-    validateId(ownerId, "user");
+    await validateOwnerOrThrow(ownerId);
     validateId(id, "profile");
     const existingProfile = await profileRepository.findByIdForOwner(id, ownerId);
     if (!existingProfile) throw new AppError("Profile not found", 404);
@@ -86,7 +95,7 @@ export const profileService = {
     return toPublicProfile(existingProfile, avatar);
   },
   async create(ownerId, data, creationKey) {
-    validateId(ownerId, "user");
+    await validateOwnerOrThrow(ownerId);
     const key = validateCreationKey(creationKey);
     const profileData = validateProfileData(data, { creating: true });
 
@@ -107,7 +116,7 @@ export const profileService = {
     }
   },
   async update(ownerId, id, data) {
-    validateId(ownerId, "user");
+    await validateOwnerOrThrow(ownerId);
     validateId(id, "profile");
     const updates = validateProfileData(data);
     const profile = await profileRepository.updateByIdForOwner(id, ownerId, updates);
@@ -116,7 +125,7 @@ export const profileService = {
     return toPublicProfile(profile, avatar);
   },
   async remove(ownerId, id) {
-    validateId(ownerId, "user");
+    await validateOwnerOrThrow(ownerId);
     validateId(id, "profile");
     const profile = await profileRepository.findByIdForOwner(id, ownerId);
     if (!profile) throw new AppError("Profile not found", 404);

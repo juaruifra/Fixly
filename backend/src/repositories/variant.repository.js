@@ -59,7 +59,9 @@ export const variantRepository = {
     })
       .select("sku")
       .lean(),
-  countByService: (serviceId) => Variant.countDocuments({ service: serviceId }),
+  // Los registros eliminados conservan su historial y no bloquean el borrado del padre.
+  countActiveByService: (serviceId) =>
+    Variant.countDocuments({ service: serviceId, deletedAt: null }),
   create: async (data) => {
     const variant = await Variant.create(data);
     return populateService(Variant.findById(variant._id)).lean();

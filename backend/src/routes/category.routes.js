@@ -319,7 +319,7 @@ router.patch("/:id", updateValidation, categoryController.update);
  *         schema: { type: string }
  *     responses:
  *       204: { description: Categoría eliminada lógicamente }
- *       409: { description: La categoría ya está eliminada }
+ *       409: { description: La categoría ya está eliminada o tiene servicios no eliminados }
  */
 router.delete("/:id", idValidation, categoryController.remove);
 

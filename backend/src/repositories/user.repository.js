@@ -1,3 +1,4 @@
+import { Role } from "../models/role.model.js";
 import { User } from "../models/user.model.js";
 
 const roleFields = "name active deletedAt";
@@ -45,7 +46,9 @@ export const userRepository = {
   },
   updateById: (id, data) => {
     const update = { $set: data };
-    if (Object.hasOwn(data, "passwordHash")) update.$inc = { tokenVersion: 1 };
+    if (Object.hasOwn(data, "passwordHash") || Object.hasOwn(data, "role")) {
+      update.$inc = { tokenVersion: 1 };
+    }
     return populateRole(
       User.findOneAndUpdate(
         { _id: id, deletedAt: null },
@@ -76,21 +79,24 @@ export const userRepository = {
       { _id: id, defaultProfile: profileId },
       { $set: { defaultProfile: null } },
     ),
-  setActiveById: (id, active) =>
-    populateRole(
+  setActiveById: (id, active) => {
+    const update = { $set: { active } };
+    if (active === false) update.$inc = { tokenVersion: 1 };
+    return populateRole(
       User.findOneAndUpdate(
         { _id: id, deletedAt: null },
-        { $set: { active } },
+        update,
         { new: true, runValidators: true },
-      ).select("-passwordHash"),
-    ).lean(),
+      ).select("-passwordHash -tokenVersion"),
+    ).lean();
+  },
   softDeleteById: (id, deletedAt) =>
     populateRole(
       User.findOneAndUpdate(
         { _id: id, deletedAt: null },
-        { $set: { deletedAt, active: false } },
+        { $set: { deletedAt, active: false }, $inc: { tokenVersion: 1 } },
         { new: true, runValidators: true },
-      ).select("-passwordHash"),
+      ).select("-passwordHash -tokenVersion"),
     ).lean(),
   restoreById: (id) =>
     populateRole(
@@ -101,4 +107,17 @@ export const userRepository = {
       ).select("-passwordHash").lean(),
     ),
   countByRole: (roleId) => User.countDocuments({ role: roleId }),
+  countOperationalAdmins: async () => {
+    const adminRole = await Role.findOne({
+      name: "ADMIN",
+      active: true,
+      deletedAt: null,
+    }).select("_id").lean();
+    if (!adminRole) return 0;
+    return User.countDocuments({
+      role: adminRole._id,
+      active: true,
+      deletedAt: null,
+    });
+  },
 };

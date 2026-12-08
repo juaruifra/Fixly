@@ -5,11 +5,13 @@ import ErrorState from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import UserForm from "@/features/users/components/UserForm";
 import { useUsers } from "@/hooks/useUsers";
+import { useAuth } from "@/providers/AuthProvider";
 
 export default function UserEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
+  const { user: authenticatedUser } = useAuth();
   const { getUserById, updateUser, loading, submitting } = useUsers();
 
   useEffect(() => {
@@ -19,6 +21,8 @@ export default function UserEdit() {
 
   async function update(data) {
     const updates = { ...data };
+    const ownAccount = String(user._id) === String(authenticatedUser?._id ?? "");
+    if (ownAccount) delete updates.role;
     const currentRoleId = String(user.role?._id ?? user.role ?? "");
 
     // No reenviamos un rol actual inactivo si el usuario no ha cambiado la relación.
@@ -98,11 +102,17 @@ export default function UserEdit() {
           <p className="muted">Actualiza los datos y, si hace falta, la contraseña.</p>
         </div>
       </div>
+      {String(user._id) === String(authenticatedUser?._id ?? "") && (
+        <p className="integrity-notice" role="note">
+          No puedes modificar tu propio rol.
+        </p>
+      )}
       <UserForm
         initialValues={user}
         onSubmit={update}
         submitLabel="Guardar cambios"
         submitting={submitting}
+        ownAccount={String(user._id) === String(authenticatedUser?._id ?? "")}
       />
     </section>
   );

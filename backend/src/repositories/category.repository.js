@@ -92,9 +92,9 @@ export const categoryRepository = {
     const serviceCount = await Service.countDocuments({ category: id });
     return { ...category, serviceCount };
   },
-  // Incluye todos los servicios relacionados, aunque estén borrados lógicamente.
-  countServicesByCategory: (categoryId) =>
-    Service.countDocuments({ category: categoryId }),
+  // Para borrar una categoría solo bloquean los hijos que siguen activos físicamente.
+  countActiveServicesByCategory: (categoryId) =>
+    Service.countDocuments({ category: categoryId, deletedAt: null }),
   // Permite comprobar si el slug ya pertenece a otra categoría.
   existsBySlug: (slug) => Category.exists({ slug }),
   create: async (data) => {

@@ -101,7 +101,7 @@ router.post(
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/User' }
- *       409: { description: El usuario no estaba eliminado }
+ *       409: { description: El usuario no estaba eliminado o su rol no está disponible }
  */
 router.patch("/:id/restore", idValidation, userController.restore);
 /**
@@ -127,6 +127,7 @@ router.patch("/:id/restore", idValidation, userController.restore);
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/User' }
+ *       409: { description: Cuenta propia, último administrador, usuario eliminado o rol no disponible }
  */
 router.patch(
   "/:id/active",
@@ -181,7 +182,7 @@ router.get("/:id", idValidation, userController.getById);
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/User' }
- *       409: { description: Email duplicado, rol no disponible o usuario eliminado }
+ *       409: { description: Email duplicado, rol no disponible, cuenta propia o último administrador }
  */
 router.patch("/:id", [...idValidation.slice(0, 1), ...userFieldsValidation], userController.update);
 /**
@@ -198,7 +199,7 @@ router.patch("/:id", [...idValidation.slice(0, 1), ...userFieldsValidation], use
  *         schema: { type: string }
  *     responses:
  *       204: { description: Usuario eliminado }
- *       409: { description: El usuario ya estaba eliminado }
+ *       409: { description: Cuenta propia, último administrador o usuario ya eliminado }
  */
 router.delete("/:id", idValidation, userController.remove);
 

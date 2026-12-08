@@ -54,6 +54,7 @@ export default function UserForm({
   submitLabel = "Guardar",
   submitting = false,
   creating = false,
+  ownAccount = false,
 }) {
   const {
     roles,
@@ -170,7 +171,7 @@ export default function UserForm({
                     roleOptions.find((role) => role._id === roleId)?.name ??
                     "Selecciona un rol"
                   }
-                  disabled={field.disabled || roleOptions.length === 0}
+                  disabled={ownAccount || field.disabled || roleOptions.length === 0}
                 >
                   <SelectTrigger
                     id="user-role"
@@ -194,6 +195,9 @@ export default function UserForm({
             />
           )}
           <FieldError id="user-role-error" message={errors.role?.message} />
+          {ownAccount && (
+            <small className="muted" role="note">No puedes modificar tu propio rol.</small>
+          )}
           {rolesError && (
             <small className="field-error" role="alert">
               No se pudieron cargar los roles: {rolesError}

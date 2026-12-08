@@ -358,6 +358,8 @@ generar una especificación OpenAPI propia.
 | Backend principal | http://localhost:8080/api/docs |
 | Backend IA | http://localhost:8080/api/ai/docs |
 
+Las reglas de integridad aplicadas por los backends están documentadas en [Integridad referencial](../docs/integridad-referencial.md).
+
 ### Acceso directo durante el desarrollo
 
 | Documentación | URL |

@@ -124,7 +124,7 @@ export default function ServiceList() {
     async (service) => {
       const confirmed = await confirmServiceAction({
         title: "Eliminar servicio",
-        message: `¿Quieres eliminar “${service.name}”? Podrás restaurarlo después.`,
+        message: `¿Quieres eliminar “${service.name}”? No podrá eliminarse si conserva variantes no eliminadas. Podrás restaurarlo después.`,
         confirmText: "Eliminar",
         danger: true,
       });
@@ -138,7 +138,7 @@ export default function ServiceList() {
     async (service) => {
       const confirmed = await confirmServiceAction({
         title: "Restaurar servicio",
-        message: `¿Quieres restaurar “${service.name}”?`,
+        message: `¿Quieres restaurar “${service.name}”? La categoría superior debe existir y no estar eliminada.`,
         confirmText: "Restaurar",
       });
 

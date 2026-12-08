@@ -145,6 +145,7 @@ router.patch("/:id/restore", idValidation, roleController.restore);
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Role' }
  *       403: { description: Se requiere rol ADMIN }
+ *       409: { description: Se intentó desactivar un rol esencial o activar un rol eliminado }
  */
 router.patch(
   "/:id/active",
@@ -199,7 +200,7 @@ router.get("/:id", idValidation, roleController.getById);
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Role' }
- *       409: { description: Nombre duplicado o rol eliminado }
+ *       409: { description: Nombre duplicado, rol eliminado o protección de rol esencial }
  */
 router.patch("/:id", [...idValidation.slice(0, 1), ...roleFieldsValidation], roleController.update);
 /**
@@ -216,7 +217,7 @@ router.patch("/:id", [...idValidation.slice(0, 1), ...roleFieldsValidation], rol
  *         schema: { type: string }
  *     responses:
  *       204: { description: Rol eliminado }
- *       409: { description: El rol está asignado a usuarios }
+ *       409: { description: El rol está asignado a usuarios o es un rol esencial protegido }
  */
 router.delete("/:id", idValidation, roleController.remove);
 

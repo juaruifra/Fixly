@@ -34,6 +34,7 @@ export default function RoleForm({
   onSubmit,
   submitLabel = "Guardar",
   submitting = false,
+  protectedRole = false,
 }) {
   const {
     register,
@@ -71,6 +72,7 @@ export default function RoleForm({
             id="role-name"
             maxLength={60}
             placeholder="EDITOR"
+            disabled={protectedRole}
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? "role-name-error" : undefined}
             {...register("name")}
@@ -96,8 +98,14 @@ export default function RoleForm({
           />
         </label>
 
+        {protectedRole && (
+          <p className="integrity-notice full-width" role="note">
+            Los roles del sistema son imprescindibles para el funcionamiento de Fixly. No pueden eliminarse, desactivarse ni cambiar de nombre.
+          </p>
+        )}
+
         <label className="checkbox-row full-width" htmlFor="role-active">
-          <input id="role-active" type="checkbox" {...register("active")} />
+          <input id="role-active" type="checkbox" disabled={protectedRole} {...register("active")} />
           <span>Rol activo</span>
         </label>
       </div>

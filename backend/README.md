@@ -57,10 +57,8 @@ En PowerShell, configura `NODE_ENV` y `ALLOW_DESTRUCTIVE_SEED_RESET` para la ses
 - `POST /api/auth/register`: crea una cuenta CLIENT.
 - `POST /api/auth/login`: devuelve el usuario y un JWT.
 - `GET /api/auth/me`: devuelve el usuario asociado al token.
-- `PATCH /api/auth/me`: actualiza el nombre o correo del usuario autenticado.
-- `PATCH /api/auth/me/default-profile`: selecciona un perfil propio; `profileId: null` limpia la preferencia. `defaultProfile` se devuelve como ID string o `null` y no afecta a permisos ni a la identidad del JWT.
 - `PATCH /api/auth/me`: actualiza el nombre o correo del usuario autenticado; no permite cambiar el rol ni campos internos.
-- `PATCH /api/auth/me/default-profile`: selecciona un perfil propio o limpia la selección con `profileId: null`.
+- `PATCH /api/auth/me/default-profile`: selecciona un perfil propio o limpia la selección con `profileId: null`. `defaultProfile` se devuelve como ID string o `null` y no afecta a permisos ni a la identidad del JWT.
 - `POST /api/auth/logout`: revoca únicamente el JWT de la petición y devuelve `204` al confirmar la persistencia.
 - Las contraseñas de registro, login y cambios propios o administrativos requieren al menos 8 caracteres y no pueden superar 72 bytes UTF-8.
 - `PATCH /api/auth/password`: cambia la contraseña propia con JWT y contraseña actual; invalida las sesiones anteriores del usuario.
@@ -242,6 +240,12 @@ No se recomienda ejecutar directamente `node --test`, ya que de esta forma se om
 No es necesario arrancar manualmente el backend mediante `npm run dev` para ejecutar las pruebas.
 
 ### Cobertura de código
+
+## Integridad referencial final
+
+Los borrados lógicos de Category, Service, Variant, Role y User conservan sus documentos relacionados. Category solo puede borrarse sin servicios no eliminados; Service solo sin variantes no eliminadas. Restaurar exige padres existentes y no eliminados. Roles esenciales y cuenta propia/último administrador están protegidos en backend y frontend.
+
+Las sesiones usan `tokenVersion` y se invalidan al desactivar, borrar o cambiar efectivamente el rol de un usuario. La base standalone no ofrece garantías transaccionales entre colecciones. La guía completa está en [Integridad referencial](../docs/integridad-referencial.md).
 
 Para ejecutar las pruebas y obtener un informe de cobertura:
 

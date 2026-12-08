@@ -65,6 +65,21 @@ body {
   margin: 0;
 }
 
+.integrity-notice {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 3px solid #df713f;
+  border-radius: 4px;
+  color: var(--foreground);
+  background: var(--muted);
+  font-size: 0.85rem;
+}
+
+.system-role-name {
+  display: grid;
+  gap: 5px;
+}
+
 /* Catálogo público: usa los colores del tema sin afectar al panel privado. */
 .public-shell {
   --navbar-height: 76px;

@@ -5,6 +5,7 @@ import ErrorState from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import RoleForm from "@/features/roles/components/RoleForm";
 import { useRoles } from "@/hooks/useRoles";
+import { isEssentialRoleName } from "@/features/roles/roleProtection";
 
 export default function RoleEdit() {
   const { id } = useParams();
@@ -87,6 +88,7 @@ export default function RoleEdit() {
         onSubmit={update}
         submitLabel="Guardar cambios"
         submitting={submitting}
+        protectedRole={isEssentialRoleName(role.name)}
       />
     </section>
   );

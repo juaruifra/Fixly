@@ -27,21 +27,21 @@ export const userController = {
   },
   async update(req, res, next) {
     try {
-      res.json(await userService.update(req.params.id, req.body));
+      res.json(await userService.update(req.params.id, req.body, req.authUser.id));
     } catch (error) {
       next(error);
     }
   },
   async setActive(req, res, next) {
     try {
-      res.json(await userService.setActive(req.params.id, req.body.active));
+      res.json(await userService.setActive(req.params.id, req.body.active, req.authUser.id));
     } catch (error) {
       next(error);
     }
   },
   async remove(req, res, next) {
     try {
-      await userService.remove(req.params.id);
+      await userService.remove(req.params.id, req.authUser.id);
       res.status(204).send();
     } catch (error) {
       next(error);

@@ -5,6 +5,7 @@ import { roleRepository } from "../repositories/role.repository.js";
 import { userRepository } from "../repositories/user.repository.js";
 import { AppError } from "../utils/app-error.js";
 import { hashPassword, verifyPassword } from "../utils/password.util.js";
+import { normalizeRoleName } from "../utils/essential-roles.util.js";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const minimumPasswordLength = 8;
@@ -100,6 +101,25 @@ async function getExistingOrThrow(id) {
   return user;
 }
 
+function getRoleName(user) {
+  return normalizeRoleName(user?.role?.name);
+}
+
+async function assertCanLeaveAdminRole(existing, targetRole, { operation }) {
+  if (
+    getRoleName(existing) !== "ADMIN" ||
+    normalizeRoleName(targetRole?.name) === "ADMIN" ||
+    !existing.active ||
+    existing.deletedAt != null ||
+    !existing.role?.active ||
+    existing.role.deletedAt != null
+  ) return;
+  const operational = await userRepository.countOperationalAdmins();
+  if (operational <= 1) {
+    throw new AppError(`Fixly must keep at least one operational administrator. Cannot ${operation} this account.`, 409);
+  }
+}
+
 export const userService = {
   async register(data) {
     if (data === null || typeof data !== "object" || Array.isArray(data)) {
@@ -186,18 +206,32 @@ export const userService = {
     }
     return toPublicUser(user);
   },
-  async update(id, data) {
+  async update(id, data, actorId) {
     validateId(id);
     if (data === null || typeof data !== "object" || Array.isArray(data)) {
       throw new AppError("User data must be an object", 400);
+    }
+
+    const existing = await getExistingOrThrow(id);
+    if (existing.deletedAt != null) {
+      throw new AppError("Cannot edit a deleted user. Restore it first.", 409);
     }
 
     const updates = {};
     if (Object.hasOwn(data, "name")) updates.name = validateName(data.name);
     if (Object.hasOwn(data, "email")) updates.email = normalizeEmail(data.email);
     if (Object.hasOwn(data, "role")) {
-      await getActiveRoleOrThrow(data.role);
-      updates.role = data.role;
+      const currentRoleId = String(existing.role?._id ?? existing.role ?? "");
+      if (String(data.role) === currentRoleId) {
+        // Reenviar el rol idéntico no debe invalidar la sesión.
+      } else {
+        const targetRole = await getActiveRoleOrThrow(data.role);
+        if (String(existing._id) === String(actorId)) {
+          throw new AppError("You cannot change your own role", 409);
+        }
+        await assertCanLeaveAdminRole(existing, targetRole, { operation: "change the role of" });
+        updates.role = data.role;
+      }
     }
     if (Object.hasOwn(data, "password")) {
       validatePassword(data.password);
@@ -218,37 +252,58 @@ export const userService = {
       if (isDuplicateEmail(error)) throw new AppError("Email already exists", 409);
       throw error;
     }
-    const existing = await getExistingOrThrow(id);
-    if (existing.deletedAt != null) {
-      throw new AppError("Cannot edit a deleted user. Restore it first.", 409);
-    }
     throw new AppError("User not found", 404);
   },
-  async setActive(id, active) {
+  async setActive(id, active, actorId) {
     validateId(id);
     if (typeof active !== "boolean") throw new AppError("active must be a boolean", 400);
-    const user = await userRepository.setActiveById(id, active);
-    if (user) return user;
     const existing = await getExistingOrThrow(id);
     if (existing.deletedAt != null) {
-      throw new AppError("Cannot edit a deleted user. Restore it first.", 409);
+      throw new AppError("Cannot activate or deactivate a deleted user. Restore it first.", 409);
     }
+    if (existing.active === active) return existing;
+    if (String(existing._id) === String(actorId) && active === false) {
+      throw new AppError("You cannot deactivate your own account", 409);
+    }
+    if (active && (!existing.role?.active || existing.role.deletedAt != null)) {
+      throw new AppError("Cannot activate user because its role is not available", 409);
+    }
+    if (active === false && getRoleName(existing) === "ADMIN") {
+      const operational = await userRepository.countOperationalAdmins();
+      if (operational <= 1) {
+        throw new AppError("Fixly must keep at least one operational administrator", 409);
+      }
+    }
+    const user = await userRepository.setActiveById(id, active);
+    if (user) return user;
     throw new AppError("User not found", 404);
   },
-  async remove(id) {
+  async remove(id, actorId) {
     validateId(id);
-    const user = await userRepository.softDeleteById(id, new Date());
-    if (user) return user;
     const existing = await getExistingOrThrow(id);
     if (existing.deletedAt != null) throw new AppError("User is already deleted", 409);
+    if (String(existing._id) === String(actorId)) {
+      throw new AppError("You cannot delete your own account", 409);
+    }
+    if (getRoleName(existing) === "ADMIN" && existing.active) {
+      const operational = await userRepository.countOperationalAdmins();
+      if (operational <= 1) {
+        throw new AppError("Fixly must keep at least one operational administrator", 409);
+      }
+    }
+    const user = await userRepository.softDeleteById(id, new Date());
+    if (user) return user;
     throw new AppError("User could not be deleted", 409);
   },
   async restore(id) {
     validateId(id);
-    const user = await userRepository.restoreById(id);
-    if (user) return user;
     const existing = await getExistingOrThrow(id);
     if (existing.deletedAt == null) throw new AppError("User is not deleted", 409);
+    if (!existing.role || !existing.role.active || existing.role.deletedAt != null) {
+      throw new AppError("Cannot restore user because its role is not available", 409);
+    }
+    const user = await userRepository.restoreById(id);
+    if (user) return user;
     throw new AppError("User could not be restored", 409);
   },
   async changeOwnPassword(id, data) {

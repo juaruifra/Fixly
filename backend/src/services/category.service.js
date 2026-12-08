@@ -181,9 +181,9 @@ export const categoryService = {
       throw new AppError("Category is already deleted", 409);
     }
 
-    // El repositorio cuenta también servicios eliminados lógicamente.
+    // Solo los servicios no eliminados impiden la restricción de borrado.
     const serviceCount =
-      await categoryRepository.countServicesByCategory(id);
+      await categoryRepository.countActiveServicesByCategory(id);
     if (serviceCount > 0) {
       throw new AppError(
         `Cannot delete category while ${serviceCount} services are associated with it.`,

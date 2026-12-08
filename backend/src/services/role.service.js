@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import { roleRepository } from "../repositories/role.repository.js";
 import { AppError } from "../utils/app-error.js";
+import { isEssentialRoleName, normalizeRoleName } from "../utils/essential-roles.util.js";
 
 function validateId(id) {
   if (!mongoose.isObjectIdOrHexString(id)) {
@@ -82,9 +83,18 @@ export const roleService = {
   },
   async update(id, data) {
     validateId(id);
+    const existing = await getExistingOrThrow(id);
+    const essential = isEssentialRoleName(existing.name);
     const updates = sanitizeInput(data);
     if (Object.keys(updates).length === 0) {
       throw new AppError("No editable role fields were provided", 400);
+    }
+    if (essential && Object.hasOwn(updates, "name") &&
+      normalizeRoleName(updates.name) !== normalizeRoleName(existing.name)) {
+      throw new AppError("System role names cannot be changed", 409);
+    }
+    if (essential && Object.hasOwn(updates, "active") && updates.active === false && existing.active !== false) {
+      throw new AppError("System roles cannot be deactivated", 409);
     }
     if (updates.name) {
       const existingName = await roleRepository.findByName(updates.name);
@@ -101,7 +111,6 @@ export const roleService = {
       }
       throw error;
     }
-    const existing = await getExistingOrThrow(id);
     if (existing.deletedAt != null) {
       throw new AppError("Cannot edit a deleted role. Restore it first.", 409);
     }
@@ -112,9 +121,16 @@ export const roleService = {
     if (typeof active !== "boolean") {
       throw new AppError("active must be a boolean", 400);
     }
+    const existing = await getExistingOrThrow(id);
+    if (existing.active === active) return existing;
+    if (isEssentialRoleName(existing.name) && active === false) {
+      throw new AppError("System roles cannot be deactivated", 409);
+    }
+    if (existing.deletedAt != null && active === true) {
+      throw new AppError("Cannot activate a deleted role. Restore it first.", 409);
+    }
     const role = await roleRepository.setActiveById(id, active);
     if (role) return role;
-    const existing = await getExistingOrThrow(id);
     if (existing.deletedAt != null) {
       throw new AppError("Cannot edit a deleted role. Restore it first.", 409);
     }
@@ -123,6 +139,9 @@ export const roleService = {
   async remove(id) {
     validateId(id);
     const role = await getExistingOrThrow(id);
+    if (isEssentialRoleName(role.name)) {
+      throw new AppError("System roles cannot be deleted", 409);
+    }
     if (role.deletedAt != null) throw new AppError("Role is already deleted", 409);
 
     const userCount = await roleRepository.countUsersByRole(id);
