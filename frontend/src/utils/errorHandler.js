@@ -14,6 +14,57 @@ const STATUS_MESSAGES = {
   500: "Se produjo un error interno en el servidor.",
 };
 
+// Traduce únicamente mensajes nuevos de integridad referencial. Los mensajes
+// desconocidos o ajenos a estas reglas se conservan sin modificar.
+function translateIntegrityMessage(message) {
+  if (typeof message !== "string") return message;
+
+  if (/^Cannot delete category while \d+ services are associated with it\.$/.test(message)) {
+    return "No se puede eliminar la categoría porque tiene servicios asociados que no están eliminados.";
+  }
+  if (message === "Cannot delete service while variants are associated with it.") {
+    return "No se puede eliminar el servicio porque tiene variantes asociadas que no están eliminadas.";
+  }
+  if (message === "Cannot restore service because its category is deleted") {
+    return "No se puede restaurar el servicio porque su categoría está eliminada.";
+  }
+  if (message === "Cannot restore variant because its service is deleted") {
+    return "No se puede restaurar la variante porque su servicio está eliminado.";
+  }
+  if (message === "Cannot restore variant because its category is deleted") {
+    return "No se puede restaurar la variante porque su categoría está eliminada.";
+  }
+  if (message === "System roles cannot be deleted") {
+    return "Los roles del sistema no se pueden eliminar.";
+  }
+  if (message === "System roles cannot be deactivated") {
+    return "Los roles del sistema no se pueden desactivar.";
+  }
+  if (message === "You cannot delete your own account") {
+    return "No puedes eliminar tu propia cuenta.";
+  }
+  if (message === "You cannot deactivate your own account") {
+    return "No puedes desactivar tu propia cuenta.";
+  }
+  if (message === "You cannot change your own role") {
+    return "No puedes modificar tu propio rol.";
+  }
+  if (message === "Cannot activate user because its role is not available") {
+    return "No se puede activar el usuario porque su rol no está disponible.";
+  }
+  if (message === "Cannot restore user because its role is not available") {
+    return "No se puede restaurar el usuario porque su rol no está disponible.";
+  }
+  if (message === "Fixly must keep at least one operational administrator") {
+    return "Fixly debe conservar al menos un administrador activo.";
+  }
+  if (/^Fixly must keep at least one operational administrator\. Cannot .+$/.test(message)) {
+    return "Fixly debe conservar al menos un administrador activo.";
+  }
+
+  return message;
+}
+
 // Extrae los errores concretos enviados por el backend.
 // Según la ruta, pueden venir en "details", "errors" o dentro de "message".
 function getResponseDetails(data) {
@@ -37,7 +88,8 @@ function getResponseDetails(data) {
       return "";
     })
     // Quitamos los elementos vacíos que se hayan producido arriba.
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(translateIntegrityMessage);
 }
 
 // Decide el texto principal de la alerta. Primero intenta usar el texto real
@@ -47,7 +99,9 @@ function getResponseMessage(data, status) {
   const message = data?.message || data?.error;
 
   // Si ya es una frase, la mostramos sin sustituirla.
-  if (typeof message === "string" && message.trim()) return message;
+  if (typeof message === "string" && message.trim()) {
+    return translateIntegrityMessage(message);
+  }
 
   // Si "message" es una lista, juntamos sus elementos en una sola frase.
   if (Array.isArray(message)) {

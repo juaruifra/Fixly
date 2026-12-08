@@ -135,12 +135,6 @@ async function getServiceOrThrow(serviceId) {
   if (service.deletedAt != null) {
     throw new AppError("Cannot use a deleted service", 409);
   }
-  if (!service.category) {
-    throw new AppError("Service category not found", 404);
-  }
-  if (service.category.deletedAt != null) {
-    throw new AppError("Cannot use a service whose category is deleted", 409);
-  }
   return service;
 }
 
@@ -332,7 +326,21 @@ export const variantService = {
       throw new AppError("Variant is not deleted", 409);
     }
 
-    const serviceId = String(existing.service?._id ?? existing.service);
+    const populatedService = existing.service;
+    if (!populatedService) {
+      throw new AppError("Service not found", 404);
+    }
+
+    const serviceIdValue = populatedService._id ?? populatedService;
+    if (typeof serviceIdValue !== "string" && !mongoose.isObjectIdOrHexString(serviceIdValue)) {
+      throw new AppError("Service not found", 404);
+    }
+
+    const serviceId = String(serviceIdValue);
+    if (!mongoose.isObjectIdOrHexString(serviceId)) {
+      throw new AppError("Service not found", 404);
+    }
+
     const service = await serviceRepository.findById(serviceId);
     if (!service) throw new AppError("Service not found", 404);
     if (service.deletedAt != null) {

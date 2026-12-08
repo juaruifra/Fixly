@@ -162,6 +162,22 @@ test("Usuarios protegen cuenta propia, último administrador y roles no disponib
   }
 });
 
+test("Restaurar variante con servicio físicamente inexistente devuelve 404", async () => {
+  const variantId = id();
+  const originalFindById = variantRepository.findById;
+
+  try {
+    variantRepository.findById = async () => ({
+      _id: variantId,
+      deletedAt: new Date(),
+      service: null,
+    });
+    await assert.rejects(variantService.restore(variantId), (error) => error.status === 404);
+  } finally {
+    variantRepository.findById = originalFindById;
+  }
+});
+
 test("Perfiles requieren propietario existente e imágenes no pueden apuntar a entidades eliminadas", async () => {
   const ownerId = id();
   const imageId = id();

@@ -8,9 +8,10 @@ Fixly incorpora dos agentes orientativos en el detalle público de cada servicio
 
 ```mermaid
 flowchart LR
-  F[Frontend React :4200] -->|Axios GET| B[Backend principal :3000]
+  F[Frontend React :4200] -->|Axios principal e IA| G[API Gateway :8080]
+  G -->|/api excepto /api/ai| B[Backend principal :3000]
+  G -->|/api/ai| I[Backend IA :3001]
   B --> M[(MongoDB)]
-  F -->|Axios POST| I[Backend IA :3001]
   I -->|fetch HTTPS| P[Groq u OpenRouter]
 ```
 
@@ -18,14 +19,13 @@ El backend principal conserva la autoridad sobre el catálogo. El backend IA es 
 
 ## 2. Arranque y configuración
 
-Los tres directorios pertenecen al mismo repositorio Git: `frontend`, `backend` y `backend_IA`. Instalar dependencias con `npm install` si todavía no están instaladas. Configurar los respectivos `.env` a partir de sus ejemplos, mantener MongoDB disponible y ejecutar `npm run dev` en tres terminales independientes, una por directorio. El backend IA requiere Node 22 o superior y utiliza módulos ES (`type: module`). Su script de desarrollo es `node --watch --env-file=.env src/server.js`.
+Los cuatro proyectos pertenecen al mismo repositorio Git: `frontend`, `backend`, `backend_IA` y `api_gateway`. Para desarrollo, pueden iniciarse mediante `start-fixly.ps1`; también es posible ejecutar cada proyecto por separado. El acceso habitual del navegador pasa por el Gateway en el puerto 8080. El backend IA requiere Node 22 o superior y utiliza módulos ES (`type: module`).
 
 Configuración de ejemplo de `backend_IA/.env` (sin secretos):
 
 ```dotenv
 PORT=3001
 HOST=127.0.0.1
-CORS_ORIGIN=http://localhost:4200
 AI_PROVIDER=groq
 GROQ_API_KEY=
 GROQ_MODEL=openai/gpt-oss-120b
@@ -38,9 +38,9 @@ AI_DEBUG=true
 AI_DEBUG_CLEAR_CONSOLE=true
 ```
 
-Rellenar las claves únicamente en el archivo local. Para cambiar a OpenRouter, modificar `AI_PROVIDER=openrouter` y reiniciar el servidor. No existe conmutación automática. `env.js` rechaza identificadores OpenRouter que no sean `openrouter/free` o terminen en `:free`. Groq valida la sintaxis del modelo, no su tarifa: mantener la cuenta gratuita y verificar las condiciones del proveedor. No subir `.env`, `node_modules` ni `dist` al repositorio. El frontend debe apuntar al backend principal (`VITE_API_URL=http://localhost:3000/api`) y su instancia Axios de IA a `http://127.0.0.1:3001/api/ai` (o localhost equivalente). No introducir claves en variables VITE.
+Rellenar las claves únicamente en el archivo local. Para cambiar a OpenRouter, modificar `AI_PROVIDER=openrouter` y reiniciar el servidor. No existe conmutación automática. `env.js` rechaza identificadores OpenRouter que no sean `openrouter/free` o terminen en `:free`. Groq valida la sintaxis del modelo, no su tarifa: mantener la cuenta gratuita y verificar las condiciones del proveedor. No subir `.env`, `node_modules` ni `dist` al repositorio. La configuración habitual del frontend usa `VITE_API_URL=http://localhost:8080/api` y `VITE_AI_API_URL=http://localhost:8080/api/ai`; ambos pasan por el API Gateway. El acceso directo al backend IA sigue siendo `http://127.0.0.1:3001/api/ai` para desarrollo. CORS se centraliza en el Gateway y los backends no usan `CORS_ORIGIN`. No introducir claves en variables VITE.
 
-Comprobación: `GET http://127.0.0.1:3001/health` devuelve `ok`, `app`, `provider`, `model`, `configured`. No llama al proveedor: `configured` solo indica presencia de clave. Swagger: `http://127.0.0.1:3001/api/docs`. Colección: `backend_IA/Fixly-IA.postman_collection.json`.
+Comprobación directa: `GET http://127.0.0.1:3001/health` devuelve `ok`, `app`, `provider`, `model`, `configured`. No llama al proveedor: `configured` solo indica presencia de clave. Swagger directo: `http://127.0.0.1:3001/api/docs`; Swagger vía Gateway: `http://localhost:8080/api/ai/docs`. Colección: `backend_IA/Fixly-IA.postman_collection.json`.
 
 ## 3. Mapa de archivos del backend IA
 
@@ -50,7 +50,7 @@ Todas las rutas siguientes son relativas a `backend_IA/src/`.
 |---|---|
 | `server.js` | Lee configuración, crea aplicación y escucha puerto/host. |
 | `config/env.js` | `readConfig`: convierte y valida variables de entorno. |
-| `app.js` | Configura Express, CORS, Helmet, JSON, Swagger, dependencias, rutas y errores. |
+| `app.js` | Configura Express, Helmet, JSON, Swagger, dependencias, rutas y errores; CORS se configura en el Gateway. |
 | `routes/faq.routes.js` | `createFaqRoutes`: POST /faq y /chat. |
 | `controllers/faq.controller.js` | `createFaqController`: valida y delega ambas operaciones. |
 | `services/faq.service.js` | `createFaqService`: tareas FAQ y chat, parsers y límites de generación. |
@@ -82,7 +82,7 @@ const recommendationsController = createRecommendationsController(
 
 Se crea un único runtime para ambos agentes. Cada agente tiene su propio servicio, controlador y rutas; comparte infraestructura, no instrucciones específicas. Las rutas reciben el controlador como parámetro y los controladores reciben el servicio. Las dependencias se construyen una vez al arrancar, no por petición.
 
-Express aplica CORS al origen configurado, Helmet, desactiva `x-powered-by` y limita JSON a 48 KB. Monta el limitador y ambos routers bajo `/api/ai`. Los errores se convierten centralmente en JSON `{message: ...}`. No hay autenticación de usuario en estas rutas públicas; CORS no sustituye autenticación.
+El backend IA aplica Helmet, desactiva `x-powered-by` y limita JSON a 48 KB; CORS se aplica centralmente en el API Gateway para el frontend. Monta el limitador y ambos routers bajo `/api/ai`. Los errores se convierten centralmente en JSON `{message: ...}`. No hay autenticación de usuario en estas rutas públicas; CORS no sustituye autenticación.
 
 ## 4. Contrato HTTP y validación
 
@@ -199,7 +199,7 @@ El chat incrementa su contador de sesión antes de comprobar concurrencia y ejec
 
 ### 8.2. Archivos incorporados durante la integración
 
-Rutas relativas a `frontend/src/`. Estos archivos se describen según el código incorporado en la conversación posterior al ZIP del frontend.
+Rutas relativas a `frontend/src/`.
 
 | Archivo | Función |
 |---|---|
@@ -245,7 +245,7 @@ Resultados comunicados por el desarrollador, no una nueva ejecución durante la 
 | Preguntas sugeridas | Chat abierto, contador 5/5 tras seleccionar sugerencias |
 | Backend IA detenido | Detalle comercial operativo; ambos agentes muestran error |
 | Reinicio del servidor y reintentar | Recuperación confirmada sin recargar |
-| `frontend`: `npm run build` | Vite 8.3.0, 2359 módulos, 3,41 s, sin errores visibles |
+| `frontend`: `npm run build` histórico | Vite 8.3.0, 2359 módulos, 3,41 s, sin errores visibles; esta sesión final volvió a compilar con 2363 módulos |
 
 ShopDetail JS: 13,55 KB (4,25 KB gzip); CSS: 3,56 KB (1,05 KB gzip). La compilación no certifica seguridad ni exactitud de la IA. Las comprobaciones manuales de chat, reinicio, cambio de servicio, tema oscuro y móvil se dieron por satisfactorias en conjunto; no se dispone de registro individual de cada una.
 
@@ -275,4 +275,4 @@ Resumen para explicar oralmente: «Tenemos dos agentes con sus propias rutas, co
 
 ## 12. Base documental y alcance
 
-Se han inspeccionado `backend_IA_last.zip`, `frontend_last8.zip` y `backend_last8.zip` para los flujos descritos. El ZIP del frontend precede a la incorporación de los agentes; sus nuevos archivos se documentan a partir del código compartido posteriormente en la conversación y de las pruebas comunicadas. No se ha inspeccionado una copia final posterior al build ni ejecutado nuevamente los tests. Esta guía no modifica código ni sustituye los README existentes.
+Esta guía describe la implementación actual de las cuatro aplicaciones y no sustituye los README específicos ni el estado real de MongoDB. Los agentes son orientativos y no ejecutan contrataciones.

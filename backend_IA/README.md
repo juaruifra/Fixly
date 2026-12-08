@@ -1,5 +1,5 @@
 # Fixly IA
-Servidor independiente Express 5 / JavaScript ES modules, sin MongoDB. Node 22 o superior. Arquitectura ruta → controlador → servicio. El contrato de contexto se basa en los endpoints públicos Shop Detail de backend_last7.
+Servidor independiente Express 5 / JavaScript ES modules, sin MongoDB. Node 22 o superior. Arquitectura ruta → controlador → servicio. El contrato de contexto se basa en los endpoints públicos Shop Detail del backend principal.
 
 ## Organización por agentes
 
@@ -11,8 +11,8 @@ Servidor independiente Express 5 / JavaScript ES modules, sin MongoDB. Node 22 o
   cuota diaria, concurrencia, caché y sesiones. `provider.service.js` realiza HTTP.
 - `app.js` conecta las capas. Los controladores validan la entrada y delegan;
   los servicios construyen mensajes y validan la respuesta del modelo.
-- No existen entidades persistentes ni repositorios. Los contratos HTTP y la
-  configuración se mantienen compatibles con la versión anterior.
+- No existen entidades persistentes ni repositorios. Los contratos HTTP
+  corresponden a la integración actual mediante el backend principal y el Gateway.
 
 ## Instalación (PowerShell)
 Desde la carpeta backend_IA:
